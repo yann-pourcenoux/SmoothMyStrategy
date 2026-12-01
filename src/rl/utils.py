@@ -7,7 +7,7 @@ from typing import Dict
 import torch
 import tqdm
 from tensordict import TensorDict
-from torchrl.collectors import SyncDataCollector
+from torchrl.collectors import Collector
 from torchrl.data import TensorDictPrioritizedReplayBuffer, TensorDictReplayBuffer
 from torchrl.data.replay_buffers.storages import LazyMemmapStorage
 from torchrl.envs import EnvBase
@@ -22,12 +22,12 @@ def make_collector(
     config: CollectorConfigSchema,
     device: str = "cpu",
     seed: int = 0,
-) -> SyncDataCollector:
+) -> Collector:
     """Make collector."""
     # Set actor to eval mode
     actor_model_explore.eval()
 
-    collector = SyncDataCollector(
+    collector = Collector(
         train_env,
         policy=actor_model_explore,
         frames_per_batch=config.frames_per_batch,
@@ -93,7 +93,7 @@ def get_device(device: str | None) -> torch.device:
 
 
 def collect_data(
-    collector: SyncDataCollector,
+    collector: Collector,
     replay_buffer: TensorDictPrioritizedReplayBuffer | TensorDictReplayBuffer,
     num_steps_per_episode: int,
     advantage_module: str = "",
