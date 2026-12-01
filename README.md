@@ -10,6 +10,8 @@ This project implements two distinct approaches to manage investment portfolios:
 
 The project combines both methodologies to provide comprehensive portfolio management solutions, with quant methods serving as a baseline for evaluation and RL methods exploring more sophisticated trading strategies.
 
+**Scope:** a fixed universe of 100 EUR-traded ETFs available on Avanza (`src/data/cfg/etfs_eur.json`). See [docs/etf-universe.md](docs/etf-universe.md) for the list and how it was chosen.
+
 ## Project Structure
 
 ```

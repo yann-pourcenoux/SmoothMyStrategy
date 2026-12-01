@@ -5,7 +5,7 @@ defaults:
 training:
   loading:
     tickers:
-      - AAPL
+      - SXR8.DE
   preprocessing:
     technical_indicators:
       - log_return_0

@@ -18,7 +18,7 @@ class TestWeightActionEnv(BaseTestEnvironment, unittest.TestCase):
         artificial weights."""
         batch_size = 2
         fake_divider = 2
-        env = create_env(self.environment_class, batch_size=batch_size, tickers=["AAPL"])
+        env = create_env(self.environment_class, batch_size=batch_size, tickers=["SXR8.DE"])
 
         tensordict = env.reset()
         action = torch.ones((batch_size, 1), dtype=torch.float32, device=env.device)
