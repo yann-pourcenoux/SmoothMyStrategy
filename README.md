@@ -28,7 +28,6 @@ finance/
 ├── outputs/              # Model outputs and results
 ├── tools/                # Utility scripts and tools
 ├── resources/            # Additional resources and documentation
-├── .cursor/             # Cursor IDE configuration
 ├── .devcontainer/       # VS Code dev container configuration
 ```
 
@@ -42,10 +41,6 @@ finance/
 - **src/quant/**: Implementation of quantitative trading strategies
 - **src/rl/**: Reinforcement learning models and training pipelines
 - **src/visualization/**: Tools for visualizing results and analysis
-
-### Development Directories
-
-- **.cursor/**: Contains Cursor IDE specific configurations and settings
 
 ## Setup
 
