@@ -19,6 +19,10 @@ line_length = 100
 [tool.ruff]
 line-length = 100
 
+[tool.ruff.lint]
+# Ruff 0.17 widened the default rule set; keep the previous defaults.
+select = ["E4", "E7", "E9", "F"]
+
 [tool.docformatter]
 black = true
 
@@ -42,6 +46,7 @@ dependencies = [
     "jupyter>=1.1.1",
     "loguru>=0.7.3",
     "matplotlib>=3.10.3",
+    "mypy>=2.4.1",
     "pandas>=2.3.1",
     "plotly>=5.24.1",
     "pre-commit>=4.2.0",
@@ -72,3 +77,10 @@ run_training = "entrypoints:run_training"
 run_visualization = "entrypoints:run_visualization"
 run_test = "entrypoints:run_test"
 run_download = "entrypoints:run_download"
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+files = ["src"]
+explicit_package_bases = true
+ignore_missing_imports = true

@@ -15,7 +15,7 @@ END_DATE = "2024-01-01"
 
 
 def create_env(
-    environment_class: BaseTradingEnv,
+    environment_class: type[BaseTradingEnv],
     batch_size: int | None,
     tickers: list[str],
 ) -> BaseTradingEnv:
@@ -40,7 +40,7 @@ def create_env(
 
 
 def check_env_bs_tickers(
-    environment_class: BaseTradingEnv,
+    environment_class: type[BaseTradingEnv],
     batch_size: int | None,
     tickers: list[str],
 ):
@@ -54,7 +54,7 @@ def check_env_bs_tickers(
 class BaseTestEnvironment(abc.ABC):
     """Base class to test the trading environment."""
 
-    environment_class: BaseTradingEnv
+    environment_class: type[BaseTradingEnv]
 
     def test_one_batch_one_ticker(self):
         """Test the trading environment with a batch size of 1 and one ticker."""

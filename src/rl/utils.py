@@ -2,12 +2,12 @@
 
 import time
 from collections import defaultdict
-from typing import Dict
+from collections.abc import Callable
 
 import torch
 import tqdm
 from tensordict import TensorDict
-from torchrl.collectors import SyncDataCollector
+from torchrl.collectors import Collector
 from torchrl.data import TensorDictPrioritizedReplayBuffer, TensorDictReplayBuffer
 from torchrl.data.replay_buffers.storages import LazyMemmapStorage
 from torchrl.envs import EnvBase
@@ -20,14 +20,14 @@ def make_collector(
     train_env: EnvBase,
     actor_model_explore: ProbabilisticActor,
     config: CollectorConfigSchema,
-    device: str = "cpu",
+    device: str | torch.device = "cpu",
     seed: int = 0,
-) -> SyncDataCollector:
+) -> Collector:
     """Make collector."""
     # Set actor to eval mode
     actor_model_explore.eval()
 
-    collector = SyncDataCollector(
+    collector = Collector(
         train_env,
         policy=actor_model_explore,
         frames_per_batch=config.frames_per_batch,
@@ -88,20 +88,20 @@ def compute_portfolio_value(tensordict: TensorDict) -> list[float] | list[list[f
 def get_device(device: str | None) -> torch.device:
     """Get the device."""
     if device is None:
-        return "cuda" if torch.cuda.is_available() else "cpu"
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
     return torch.device(device)
 
 
 def collect_data(
-    collector: SyncDataCollector,
+    collector: Collector,
     replay_buffer: TensorDictPrioritizedReplayBuffer | TensorDictReplayBuffer,
     num_steps_per_episode: int,
-    advantage_module: str = "",
-) -> Dict[str, float]:
+    advantage_module: Callable | None = None,
+) -> dict[str, float]:
     # Set the policy in eval mode
     collector.policy.eval()
 
-    metrics_to_log = defaultdict(list)
+    metrics_history: defaultdict[str, list[float]] = defaultdict(list)
     sampling_start = time.time()
     for i, tensordict in tqdm.tqdm(
         enumerate(collector),
@@ -133,18 +133,18 @@ def collect_data(
         if len(episode_rewards) > 0:
             episode_length = tensordict["next", "step_count"][episode_end]
             episode_length = episode_length.sum().item() / len(episode_length)
-            metrics_to_log["train/episode_length"].append(episode_length)
+            metrics_history["train/episode_length"].append(episode_length)
 
             episode_rewards = episode_rewards.mean().item()
-            metrics_to_log["train/reward"].append(episode_rewards)
+            metrics_history["train/reward"].append(episode_rewards)
 
             # This is conceptually wrong but ok in practice since all the trajectories
             # have the same length
             average_reward_per_step = episode_rewards / episode_length
-            metrics_to_log["train/average_reward_per_step"].append(average_reward_per_step)
+            metrics_history["train/average_reward_per_step"].append(average_reward_per_step)
 
     sampling_time = time.time() - sampling_start
-    metrics_to_log = {k: sum(v) / len(v) for k, v in metrics_to_log.items()}
+    metrics_to_log = {k: sum(v) / len(v) for k, v in metrics_history.items()}
     metrics_to_log["timer/train/sampling_time"] = sampling_time
 
     # Set the policy back to train mode

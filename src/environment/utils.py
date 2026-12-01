@@ -71,7 +71,7 @@ def create_weight_action_env(
 def _apply_transform_observation(env: BaseTradingEnv) -> TransformedEnv:
     """Concatenates the columns into an observation key."""
     transformed_env = TransformedEnv(
-        env=env,
+        base_env=env,
         transform=Compose(
             CatTensors(
                 in_keys=env.technical_indicators,
@@ -89,7 +89,7 @@ def _apply_transform_observation(env: BaseTradingEnv) -> TransformedEnv:
 def _apply_transforms(env: EnvBase) -> TransformedEnv:
     """Apply the necessary transforms to train using SAC."""
     transformed_env = TransformedEnv(
-        env=env,
+        base_env=env,
         transform=Compose(
             InitTracker(),
             StepCounter(),

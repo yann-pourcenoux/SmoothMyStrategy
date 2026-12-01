@@ -1,12 +1,11 @@
 """Module to train an agent."""
 
 import time
-from typing import Dict
 
 import tqdm
 from tensordict import TensorDict
 from torch import optim
-from torchrl.collectors import SyncDataCollector
+from torchrl.collectors import Collector
 from torchrl.data import PrioritizedReplayBuffer, ReplayBuffer
 from torchrl.objectives import LossModule, SoftUpdate
 
@@ -16,12 +15,12 @@ from config.rl import RLTrainingConfigSchema
 def train(
     config: RLTrainingConfigSchema,
     replay_buffer: ReplayBuffer | PrioritizedReplayBuffer,
-    collector: SyncDataCollector,
+    collector: Collector,
     loss_module: LossModule,
     optimizers: tuple[optim.Optimizer, optim.Optimizer, optim.Optimizer],
     target_net_updater: SoftUpdate,
     schedulers: list,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     optimizer_actor, optimizer_critic, optimizer_alpha = optimizers
     metrics_to_log = {}
     # Update the models

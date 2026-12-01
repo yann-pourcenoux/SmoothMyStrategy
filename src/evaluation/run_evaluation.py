@@ -1,5 +1,7 @@
 """Module to run a testing."""
 
+from typing import cast
+
 import hydra
 import loguru
 import numpy as np
@@ -26,7 +28,7 @@ from quant.buy_random_distribution import BuyRandomDistributionPolicy
 @hydra.main(version_base=None, config_path="../cfg", config_name="evaluation")
 def main(cfg: DictConfig):
     """Wrapper to start the testing and interact with hydra."""
-    config: EvaluationRunConfigSchema = omegaconf.OmegaConf.to_object(cfg)
+    config = cast(EvaluationRunConfigSchema, omegaconf.OmegaConf.to_object(cfg))
     loguru.logger.info(
         "Running training with the config...\n" + omegaconf.OmegaConf.to_yaml(config)
     )
@@ -51,7 +53,7 @@ def load_policy(policy_config: BasePolicyConfigSchema):
 
 
 def run_testing(
-    config: EvaluationRunConfigSchema, model: torch.nn.Module | None = None
+    config: EvaluationRunConfigSchema, model: torch.nn.ModuleList | None = None
 ) -> pd.DataFrame:
     # Find device
     device = utils.get_device(config.run_parameters.device)
@@ -61,10 +63,10 @@ def run_testing(
     np.random.seed(config.run_parameters.seed)
 
     # Initialize wandb
-    wandb.init(
+    run = wandb.init(
         project=config.logging.project,
         name=config.logging.experiment,
-        config=config,
+        config=vars(config),
         dir=config.logging.logging_directory,
         mode="offline" if not config.logging.online else "online",
         tags=["testing"],
@@ -99,7 +101,7 @@ def run_testing(
 
     logger.log_df(eval_df, "eval_df")
 
-    analysis.log_report(eval_df["daily_returns"], output_path=wandb.run.dir)
+    analysis.log_report(eval_df["daily_returns"], output_path=run.dir)
 
     # Log the metrics
     wandb.log(metrics_to_log)
@@ -109,4 +111,4 @@ def run_testing(
 
 
 if __name__ == "__main__":
-    run_testing()
+    main()

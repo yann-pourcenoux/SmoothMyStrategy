@@ -2,7 +2,7 @@
 
 import contextlib
 import time
-from typing import Callable, Dict
+from collections.abc import Callable
 
 import pandas as pd
 import quantstats_lumi as qs
@@ -23,11 +23,8 @@ def rollout(
     config: EvaluationConfigSchema,
 ) -> TensorDict:
     """Rollout an environment according to a policy (actor or algorithm wrapper)."""
-
     # Check if the policy is an RL actor to apply RL-specific logic
-    is_rl_actor = isinstance(policy, ProbabilisticActor)
-
-    if is_rl_actor:
+    if isinstance(policy, ProbabilisticActor):
         policy.eval()
         exploration_context = set_exploration_type(
             ExplorationType.from_str(config.parameters.exploration_type)
@@ -48,15 +45,14 @@ def rollout(
             break_when_any_done=True,
         )
 
-    if is_rl_actor:
+    if isinstance(policy, ProbabilisticActor):
         policy.train()
 
     return eval_rollout
 
 
-def compute_rl_eval_metrics(eval_rollout: TensorDict) -> Dict[str, float]:
+def compute_rl_eval_metrics(eval_rollout: TensorDict) -> dict[str, float]:
     """Computes the RL related evaluation metrics and returns them."""
-
     episode_end = eval_rollout["next", "done"]
     episode_rewards = eval_rollout["next", "episode_reward"][episode_end]
     episode_rewards = episode_rewards.mean().item()
@@ -71,7 +67,7 @@ def compute_rl_eval_metrics(eval_rollout: TensorDict) -> Dict[str, float]:
     return metrics_to_log
 
 
-def compute_eval_metrics(df: pd.DataFrame) -> Dict[str, float]:
+def compute_eval_metrics(df: pd.DataFrame) -> dict[str, float]:
     """Analyse the performance from a csv and plot."""
     daily_returns = df["daily_returns"]
     metrics_to_log = {
@@ -85,7 +81,7 @@ def evaluate(
     eval_env: BaseTradingEnv,
     policy: Callable | torch.nn.Module,
     config: EvaluationConfigSchema,
-) -> tuple[Dict[str, float], pd.DataFrame]:
+) -> tuple[dict[str, float], pd.DataFrame]:
     """Run an evaluation rollout, log metrics and save data for analysis.
 
     Args:
