@@ -1,7 +1,7 @@
 """Module to run a training."""
 
 import math
-from typing import Any, Dict
+from typing import Any, cast
 
 import hydra
 import loguru
@@ -27,7 +27,7 @@ from environment.utils import apply_transforms
 @hydra.main(version_base=None, config_path="../cfg", config_name="rl_experiment")
 def main(cfg: omegaconf.DictConfig):
     """Wrapper to start the training and interact with hydra."""
-    config: TrainingConfigRunSchema = omegaconf.OmegaConf.to_object(cfg)
+    config = cast(TrainingConfigRunSchema, omegaconf.OmegaConf.to_object(cfg))
     loguru.logger.info(
         "Running training with the config...\n" + omegaconf.OmegaConf.to_yaml(config)
     )
@@ -36,7 +36,6 @@ def main(cfg: omegaconf.DictConfig):
 
 def run_training(config: TrainingConfigRunSchema):
     """Train an agent."""
-
     # Find device
     device = utils.get_device(config.run_parameters.device)
 
@@ -45,10 +44,10 @@ def run_training(config: TrainingConfigRunSchema):
     np.random.seed(config.run_parameters.seed)
 
     # Initialize wandb
-    wandb.init(
+    run = wandb.init(
         project=config.logging.project,
         name=config.logging.experiment,
-        config=config,
+        config=vars(config),
         dir=config.logging.logging_directory,
         mode="offline" if not config.logging.online else "online",
         tags=["training"],
@@ -106,9 +105,7 @@ def run_training(config: TrainingConfigRunSchema):
     )
 
     # Create replay buffer
-    replay_buffer = utils.make_replay_buffer(
-        config=config.training.replay_buffer, run_dir=wandb.run.dir
-    )
+    replay_buffer = utils.make_replay_buffer(config=config.training.replay_buffer, run_dir=run.dir)
 
     # Create optimizers
     model_optimizers = optimizers.make_sac_optimizer(
@@ -137,7 +134,7 @@ def run_training(config: TrainingConfigRunSchema):
         leave=True,
         desc="Training status",
     ):
-        metrics_to_log: Dict[str, Any] = {"train/learning_rate": schedulers[0].get_last_lr()}
+        metrics_to_log: dict[str, Any] = {"train/learning_rate": schedulers[0].get_last_lr()}
         # Collect data
         metrics_to_log.update(
             utils.collect_data(

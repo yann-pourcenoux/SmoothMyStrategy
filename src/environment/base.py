@@ -47,7 +47,7 @@ class BaseTradingEnv(EnvBase):
         self._make_spec()
 
         if seed is None:
-            seed = torch.empty((), dtype=torch.int32).random_().item()
+            seed = int(torch.empty((), dtype=torch.int32).random_().item())
         self._set_seed(seed)
 
     @abstractmethod
@@ -84,7 +84,7 @@ class BaseTradingEnv(EnvBase):
 
             self.states_per_day.append(tensordict)
 
-    def _get_state_of_day(self, day: int | torch.Tensor, batch_size: list[int] | torch.Size):
+    def _get_state_of_day(self, day: int | torch.Tensor, batch_size: torch.Size):
         state = self.states_per_day[day].clone()
         if batch_size:
             for key, value in state.items():
@@ -102,11 +102,11 @@ class BaseTradingEnv(EnvBase):
         done = self._day == self._num_time_steps - 1
 
         condition = tensordict["is_first_day_of_month"][..., 0:1]  # Keep the last dimension
-        tensordict["deposit"] = torch.where(condition, self._config.monthly_cash, 0)
+        tensordict["deposit"] = torch.where(condition, float(self._config.monthly_cash), 0)
 
         tensordict["cash"] = torch.where(
             condition,
-            tensordict["cash"] + self._config.monthly_cash,
+            tensordict["cash"] + float(self._config.monthly_cash),
             tensordict["cash"],
         )
 
@@ -200,14 +200,14 @@ class BaseTradingEnv(EnvBase):
         # Take only the distribution of shares
         distribution = distribution[..., :-1]
         # Compute the number of shares
-        num_shares_owned = torch.floor(distribution * self._config.cash / out["adj_close"])
+        num_shares_owned = torch.floor(distribution * float(self._config.cash) / out["adj_close"])
         # Update the cash amount
-        cash = self._config.cash - torch.sum(
+        cash = float(self._config.cash) - torch.sum(
             num_shares_owned * out["adj_close"], dim=-1, keepdim=True
         )
 
         out["cash"] = cash
-        out["deposit"] = torch.ones_like(cash) * self._config.cash
+        out["deposit"] = torch.ones_like(cash) * float(self._config.cash)
         out["num_shares_owned"] = num_shares_owned
         return out
 

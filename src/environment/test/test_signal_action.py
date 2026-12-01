@@ -41,6 +41,6 @@ class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
 
         tensordict = env.step(tensordict)
 
-        self.assertTrue(torch.all(tensordict["next"]["reward"] == reward))
-        self.assertTrue(torch.all(tensordict["next"]["cash"] == cash_day_1))
-        self.assertTrue(torch.all(tensordict["next"]["num_shares_owned"] == num_shares_owned_day_1))
+        torch.testing.assert_close(tensordict["next"]["reward"], reward)
+        torch.testing.assert_close(tensordict["next"]["cash"], cash_day_1)
+        torch.testing.assert_close(tensordict["next"]["num_shares_owned"], num_shares_owned_day_1)

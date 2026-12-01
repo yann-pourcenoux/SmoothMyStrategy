@@ -35,3 +35,4 @@ jobs:
           uv run ruff format --check src
           uv run isort --check src
           uv run docformatter --black --check -r src
+          uv run mypy

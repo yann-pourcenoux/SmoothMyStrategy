@@ -155,7 +155,8 @@ def display_buy_sell_signals(data: pd.DataFrame, tickers_to_show: list[str]) -> 
         )
         chart = lines + markers if chart is None else chart + lines + markers
 
-    st.altair_chart(chart, use_container_width=True)
+    if chart is not None:
+        st.altair_chart(chart, use_container_width=True)
 
 
 def display_actions(data: pd.DataFrame, tickers_to_show: list[str]) -> None:

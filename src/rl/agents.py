@@ -1,6 +1,7 @@
 """Module to create agents to be trained using reinforcement learning."""
 
 import torch
+from tensordict import NestedKey
 from tensordict.nn import InteractionType, TensorDictModule
 from tensordict.nn.distributions import NormalParamExtractor
 from torch import nn
@@ -21,7 +22,7 @@ def make_sac_agent(
 ) -> tuple[nn.ModuleList, ProbabilisticActor]:
     """Make SAC agent."""
     # Define Actor Network
-    in_keys = ["observation"]
+    in_keys: list[NestedKey] = ["observation"]
     action_spec = train_env.action_spec
     if train_env.batch_size:
         action_spec = action_spec[(0,) * len(train_env.batch_size)]
@@ -46,7 +47,7 @@ def make_sac_agent(
 
     actor_extractor = NormalParamExtractor(
         scale_mapping=f"biased_softplus_{config.default_policy_scale}",
-        scale_lb=config.scale_lb,
+        scale_lb=config.scale_lb,  # type: ignore[arg-type]  # mypy rejects float as numbers.Number
     )
     actor_net = nn.Sequential(actor_net, actor_extractor)
 

@@ -51,8 +51,9 @@ class OptimizerConfigSchema:
     """Configuration schema for the optimizer."""
 
     actor_lr: float = 3.0e-4
-    critic_lr: float = "${training.optimizer.actor_lr}"
-    alpha_lr: float = "${training.optimizer.actor_lr}"
+    # OmegaConf interpolations, resolved to floats before use.
+    critic_lr: float = "${training.optimizer.actor_lr}"  # type: ignore[assignment]
+    alpha_lr: float = "${training.optimizer.actor_lr}"  # type: ignore[assignment]
 
     weight_decay: float = 0.0
     adam_eps: float = 1.0e-8

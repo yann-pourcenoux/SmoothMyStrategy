@@ -1,11 +1,5 @@
 repos:
-  # Isort
-  - repo: https://github.com/pycqa/isort
-    rev: 9.0.2
-    hooks:
-      - id: isort
-
-  # Pre-commit hooks
+  # Generic file checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
@@ -21,24 +15,7 @@ repos:
       - id: debug-statements
       - id: detect-private-key
 
-  # Ruff
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    # Ruff version.
-    rev: v0.17.6
-    hooks:
-      # Run the linter.
-      - id: ruff-check
-        args: [--fix]
-      # Run the formatter.
-      - id: ruff-format
-
-  # Prettier (for json and yaml)
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v4.0.0-alpha.8
-    hooks:
-      - id: prettier
-
-  # Commitizen
+  # Commit message format
   - repo: https://github.com/commitizen-tools/commitizen
     rev: v4.20.1
     hooks:
@@ -46,20 +23,39 @@ repos:
         description: "Check commit message format"
         stages: [commit-msg]
 
-  # PyUpgrade
-  - repo: https://github.com/asottile/pyupgrade
-    rev: v3.22.0
+  # Python tools run from the project venv (uv.lock versions, pyproject.toml settings),
+  # with the same commands as .github/workflows/lint.yml.
+  - repo: local
     hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: isort
+        name: isort
+        entry: uv run isort
+        language: system
+        types: [python]
+      - id: docformatter
+        name: docformatter
+        entry: uv run docformatter --black --in-place
+        language: system
+        types: [python]
       - id: pyupgrade
-
-# Additional configuration
-ci:
-  autofix_commit_msg: |
-    [pre-commit.ci] auto fixes from pre-commit.com hooks
-    for more information, see https://pre-commit.ci
-  autofix_prs: true
-  autoupdate_branch: ""
-  autoupdate_commit_msg: "[pre-commit.ci] pre-commit autoupdate"
-  autoupdate_schedule: weekly
-  skip: []
-  submodules: false
+        name: pyupgrade
+        entry: uv run pyupgrade --py312-plus
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        # Checks the whole project (files set in pyproject.toml), not only staged files.
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false

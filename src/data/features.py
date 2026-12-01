@@ -1,7 +1,8 @@
 """Module that contains the functions to add features to the data."""
 
 import re
-from typing import Any, Callable, Dict, List, Tuple
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -23,13 +24,13 @@ class FeatureGenerator:
 
     def __init__(self):
         """Initialize the feature generator with available feature functions."""
-        self.feature_functions: Dict[str, Callable] = {
+        self.feature_functions: dict[str, Callable] = {
             "log_return": self._generate_log_return,
             "return": self._generate_return,
             # Add more feature functions as needed
         }
 
-    def _parse_feature(self, feature_name: str) -> Tuple[str, Dict[str, Any]]:
+    def _parse_feature(self, feature_name: str) -> tuple[str, dict[str, Any]]:
         """Parse a feature name into function name and parameters.
 
         Args:
@@ -77,7 +78,7 @@ class FeatureGenerator:
         prices = data["close"]
         return (prices / prices.shift(shift)) - 1
 
-    def generate_features(self, data: pd.DataFrame, feature_names: List[str]) -> pd.DataFrame:
+    def generate_features(self, data: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
         """Generate all specified features from the input data.
 
         Args:
