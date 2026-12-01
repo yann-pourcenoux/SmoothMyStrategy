@@ -21,6 +21,7 @@ def preprocess_data(
     Returns:
         pd.DataFrame: Preprocessed dataframe.
     """
+    stock_df_iterator = fill_missing_days(stock_df_iterator)
     dataframe_iterator = _add_technical_indicators(stock_df_iterator, config.technical_indicators)
 
     dataframe = merge_dataframes(dataframe_iterator)
@@ -30,6 +31,31 @@ def preprocess_data(
     dataframe = clean_data(dataframe)
 
     return dataframe
+
+
+def fill_missing_days(stock_df_iterator: Iterable[pd.DataFrame]) -> Iterable[pd.DataFrame]:
+    """Give every ticker a row for each trading day of the other tickers.
+
+    Exchange-listed ETFs sometimes have no quote on a day the others trade. Such a day is
+    treated as "no trade": prices carry over from the previous day and volume is 0. Days
+    before a ticker's first or after its last quote are not added.
+
+    Args:
+        stock_df_iterator (Iterable[pd.DataFrame]): One dataframe per ticker, as loaded.
+
+    Returns:
+        Iterable[pd.DataFrame]: The dataframes, reindexed on the union of trading days.
+    """
+    stock_dfs = list(stock_df_iterator)
+    all_dates = pd.DatetimeIndex(sorted(set().union(*(df["date"] for df in stock_dfs))))
+    for df in stock_dfs:
+        start, end = df["date"].min(), df["date"].max()
+        dates = all_dates[(all_dates >= start) & (all_dates <= end)]
+        filled = df.set_index("date").reindex(dates)
+        missing = filled["close"].isna()
+        filled = filled.ffill()
+        filled.loc[missing, "volume"] = 0
+        yield filled.rename_axis("date").reset_index()
 
 
 def _add_technical_indicators(

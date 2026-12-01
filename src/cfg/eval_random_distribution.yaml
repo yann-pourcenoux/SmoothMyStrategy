@@ -5,8 +5,8 @@ defaults:
 evaluation:
   loading:
     tickers:
-      - AAPL
-      - MSFT
+      - SXR8.DE
+      - EUNK.DE
   preprocessing:
     technical_indicators:
       - log_return_0

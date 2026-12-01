@@ -19,7 +19,7 @@ class TestDownload(unittest.TestCase):
         """Set ups a temporary directory for the test."""
         self.directory = tempfile.TemporaryDirectory()
         self.directory_name = self.directory.name
-        self.ticker = "AAPL"
+        self.ticker = "SXR8.DE"
 
     def test_download_tickers(self):
         """Download one ticker and verify that the file exists."""

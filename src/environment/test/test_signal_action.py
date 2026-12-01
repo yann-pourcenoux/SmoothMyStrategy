@@ -16,7 +16,7 @@ class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
     def test_action_one_ticker(self):
         """Test when a action has to be performed on an env with only one ticker."""
         batch_size = 2
-        env = create_env(self.environment_class, batch_size=batch_size, tickers=["AAPL"])
+        env = create_env(self.environment_class, batch_size=batch_size, tickers=["SXR8.DE"])
 
         tensordict = env.reset()
         action = torch.ones((batch_size, 1), dtype=torch.float32, device=env.device)

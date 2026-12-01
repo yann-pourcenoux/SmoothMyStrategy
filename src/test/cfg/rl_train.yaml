@@ -5,8 +5,8 @@ defaults:
 training:
   loading:
     tickers:
-      - AAPL
-      - GOOGL
+      - SXR8.DE
+      - IS3N.DE
   preprocessing:
     technical_indicators:
       - log_return_1

@@ -61,7 +61,7 @@ class BaseTestEnvironment(abc.ABC):
         check_env_bs_tickers(
             self.environment_class,
             batch_size=1,
-            tickers=["AAPL"],
+            tickers=["SXR8.DE"],
         )
 
     def test_one_batch_multiple_tickers(self):
@@ -69,7 +69,7 @@ class BaseTestEnvironment(abc.ABC):
         check_env_bs_tickers(
             self.environment_class,
             batch_size=1,
-            tickers=["AAPL", "MSFT", "GOOGL"],
+            tickers=["SXR8.DE", "EUNK.DE", "IS3N.DE"],
         )
 
     def test_batch_one_ticker(self):
@@ -77,7 +77,7 @@ class BaseTestEnvironment(abc.ABC):
         check_env_bs_tickers(
             self.environment_class,
             batch_size=2,
-            tickers=["AAPL"],
+            tickers=["SXR8.DE"],
         )
 
     def test_batch_multiple_tickers(self):
@@ -85,5 +85,5 @@ class BaseTestEnvironment(abc.ABC):
         check_env_bs_tickers(
             self.environment_class,
             batch_size=2,
-            tickers=["AAPL", "MSFT", "GOOGL"],
+            tickers=["SXR8.DE", "EUNK.DE", "IS3N.DE"],
         )
