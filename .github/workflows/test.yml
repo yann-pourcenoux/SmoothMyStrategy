@@ -32,7 +32,7 @@ jobs:
       - name: Download test data
         run: |
           mkdir -p data
-          uv run run_download --files src/data/cfg/test_data.json
+          uv run run_download --tickers SXR8.DE EUNK.DE IS3N.DE
 
       - name: Run tests
         run: |

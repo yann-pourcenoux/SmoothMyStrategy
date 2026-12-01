@@ -4,6 +4,8 @@ from dataclasses import field
 
 import pydantic
 
+from data.universe import universe_tickers
+
 
 @pydantic.dataclasses.dataclass
 class DataPreprocessingConfigSchema:
@@ -25,13 +27,18 @@ class DataLoaderConfigSchema:
     """Configuration for DataLoader.
 
     Attributes:
-        tickers (list[str]): list of tickers to load data for.
+        universe (str): universe the tickers belong to (src/data/universes/<universe>.yaml).
+        tickers (list[str]): list of tickers to load data for, all in the universe.
     """
 
+    universe: str = "etfs_eur"
     tickers: list[str] = field(default_factory=list)
 
-    @pydantic.field_validator("tickers")
-    @classmethod
-    def sort_tickers(cls, tickers: list[str]) -> list[str]:
-        """Sort the tickers."""
-        return sorted(tickers)
+    @pydantic.model_validator(mode="after")
+    def check_and_sort_tickers(self) -> "DataLoaderConfigSchema":
+        """Reject tickers outside the universe and sort the tickers."""
+        unknown = sorted(set(self.tickers) - set(universe_tickers(self.universe)))
+        if unknown:
+            raise ValueError(f"Tickers not in universe {self.universe!r}: {unknown}")
+        self.tickers = sorted(self.tickers)
+        return self

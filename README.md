@@ -10,7 +10,7 @@ This project implements two distinct approaches to manage investment portfolios:
 
 The project combines both methodologies to provide comprehensive portfolio management solutions, with quant methods serving as a baseline for evaluation and RL methods exploring more sophisticated trading strategies.
 
-**Scope:** a fixed universe of 100 EUR-traded ETFs available on Avanza (`src/data/cfg/etfs_eur.json`). See [docs/etf-universe.md](docs/etf-universe.md) for the list and how it was chosen.
+**Scope:** a fixed universe of 100 EUR-traded ETFs available on Avanza (`src/data/universes/etfs_eur.yaml`). See [docs/etf-universe.md](docs/etf-universe.md) for the list and how it was chosen.
 
 ## Project Structure
 
@@ -76,11 +76,17 @@ source tools/install_utils/install_mujoco.sh
 
 ## Data
 
-To download the data, run:
+Prices for a universe are stored in `data/<universe>.parquet`, with a manifest in `data/<universe>.manifest.json`.
 
 ```shell
-python src/data/download.py
+uv run run_download                                 # update every ETF of etfs_eur
+uv run run_download --tickers SXR8.DE EUNK.DE       # update a subset
+uv run run_download --full                          # re-download the full history
 ```
+
+Later runs only fetch new days. Tickers whose adjusted prices Yahoo revised, for example after a dividend, are re-downloaded in full.
+
+Experiment configs list their tickers under `loading.tickers`; each one must be in the universe (`loading.universe`, default `etfs_eur`).
 
 ## Train a model
 
