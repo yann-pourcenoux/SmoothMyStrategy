@@ -19,12 +19,14 @@ def create_env(
     environment_class: type[BaseTradingEnv],
     batch_size: int | None,
     tickers: list[str],
+    **config_kwargs,
 ) -> BaseTradingEnv:
     env = environment_class(
         config=EnvironmentConfigSchema(
             batch_size=batch_size,
             start_date=START_DATE,
             end_date=END_DATE,
+            **config_kwargs,
         ),
         data_container=DataContainer(
             loading_config=DataLoaderConfigSchema(tickers=tickers),
