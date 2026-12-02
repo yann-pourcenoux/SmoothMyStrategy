@@ -7,5 +7,5 @@ echo $GIT_PYTHON_GIT_EXECUTABLE
 
 mkdir -p data
 
-python src/data/download.py --files src/data/cfg/test_data.json
+python src/data/download.py --tickers SXR8.DE EUNK.DE IS3N.DE
 pytest -n auto src

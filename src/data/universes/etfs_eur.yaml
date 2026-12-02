@@ -1,0 +1,404 @@
+# 100 EUR-traded ETFs buyable on Avanza. Selection rules: docs/etf-universe.md.
+# Source: Avanza ETF filter (currencyCodes: eur, directions: long), checked 2026-12-01.
+currency: EUR
+etfs:
+  - ticker: VWCE.DE
+    name: "Vanguard FTSE All-World UCITS ETF - (USD) Acc"
+    isin: IE00BK5BQT80
+    group: Broad equity
+  - ticker: EUNL.DE
+    name: "iShares Core MSCI World UCITS ETF USD (Acc)"
+    isin: IE00B4L5Y983
+    group: Broad equity
+  - ticker: IUSN.DE
+    name: "iShares MSCI World Small Cap UCITS ETF USD (Acc)"
+    isin: IE00BF4RFH31
+    group: Broad equity
+  - ticker: IS3N.DE
+    name: "iShares Core MSCI EM IMI UCITS ETF USD (Acc)"
+    isin: IE00BKM4GZ66
+    group: Broad equity
+  - ticker: SXR8.DE
+    name: "iShares Core S&P 500 UCITS ETF USD (Acc)"
+    isin: IE00B5BMR087
+    group: Broad equity
+  - ticker: SXRV.DE
+    name: "iShares NASDAQ 100 UCITS ETF USD (Acc)"
+    isin: IE00B53SZB19
+    group: Broad equity
+  - ticker: EUNK.DE
+    name: "iShares Core MSCI Europe UCITS ETF EUR (Acc)"
+    isin: IE00B4K48X80
+    group: Europe
+  - ticker: XESC.DE
+    name: "Xtrackers Euro Stoxx 50 UCITS ETF 1C"
+    isin: LU0380865021
+    group: Europe
+  - ticker: XXSC.DE
+    name: "Xtrackers MSCI Europe Small Cap UCITS ETF 1C"
+    isin: LU0322253906
+    group: Europe
+  - ticker: EXS1.DE
+    name: "iShares Core DAX UCITS ETF (DE) EUR (Acc)"
+    isin: DE0005933931
+    group: Europe
+  - ticker: DEAM.DE
+    name: "Invesco MDAX UCITS ETF Acc"
+    isin: IE00BHJYDV33
+    group: Europe
+  - ticker: IUSZ.DE
+    name: "iShares Core FTSE 100 UCITS ETF GBP (Dist)"
+    isin: IE0005042456
+    group: Europe
+  - ticker: VMID.DE
+    name: "Vanguard FTSE 250 UCITS ETF - (GBP) Dist"
+    isin: IE00BKX55Q28
+    group: Europe
+  - ticker: DX2G.DE
+    name: "Xtrackers CAC 40 UCITS ETF 1D"
+    isin: LU0322250985
+    group: Europe
+  - ticker: XESP.DE
+    name: "Xtrackers Spain UCITS ETF 1C"
+    isin: LU0592216393
+    group: Europe
+  - ticker: XB4A.DE
+    name: "Xtrackers ATX UCITS ETF 1C"
+    isin: LU0659579063
+    group: Europe
+  - ticker: LYMH.DE
+    name: "Amundi MSCI Greece UCITS ETF Dist"
+    isin: FR0010405431
+    group: Europe
+  - ticker: IBCJ.DE
+    name: "iShares MSCI Poland UCITS ETF USD (Acc)"
+    isin: IE00B4M7GH52
+    group: Europe
+  - ticker: LEER.DE
+    name: "Amundi MSCI Eastern Europe Ex Russia UCITS ETF Acc"
+    isin: LU1900066462
+    group: Europe
+  - ticker: XSMI.DE
+    name: "Xtrackers Switzerland UCITS ETF 1D"
+    isin: LU0274221281
+    group: Europe
+  - ticker: XDN0.DE
+    name: "Xtrackers MSCI Nordic UCITS ETF 1D"
+    isin: IE00B9MRHC27
+    group: Europe
+  - ticker: XRS2.DE
+    name: "Xtrackers Russell 2000"
+    isin: IE00BJZ2DD79
+    group: Americas
+  - ticker: XDEW.DE
+    name: "Xtrackers S&P 500 Equal Weight UCITS ETF 1C"
+    isin: IE00BLNMYC90
+    group: Americas
+  - ticker: SXR2.DE
+    name: "iShares MSCI Canada UCITS ETF USD (Acc)"
+    isin: IE00B52SF786
+    group: Americas
+  - ticker: IQQB.DE
+    name: "iShares MSCI Brazil UCITS ETF USD (Dist)"
+    isin: IE00B0M63516
+    group: Americas
+  - ticker: D5BI.DE
+    name: "Xtrackers MSCI Mexico UCITS ETF 1C"
+    isin: LU0476289466
+    group: Americas
+  - ticker: IQQJ.DE
+    name: "iShares MSCI Japan UCITS ETF USD (Dist)"
+    isin: IE00B02KXH56
+    group: Asia-Pacific
+  - ticker: IBC6.DE
+    name: "iShares MSCI Australia UCITS ETF USD (Acc)"
+    isin: IE00B5377D42
+    group: Asia-Pacific
+  - ticker: IQQC.DE
+    name: "iShares China Large Cap UCITS ETF USD (Dist)"
+    isin: IE00B02KXK85
+    group: Asia-Pacific
+  - ticker: DBX9.DE
+    name: "Xtrackers MSCI China A UCITS ETF 1C"
+    isin: LU0292109856
+    group: Asia-Pacific
+  - ticker: XCS5.DE
+    name: "Xtrackers MSCI India Swap UCITS ETF 1C"
+    isin: LU0514695187
+    group: Asia-Pacific
+  - ticker: IQQK.DE
+    name: "iShares MSCI Korea UCITS ETF USD (Dist)"
+    isin: IE00B0M63391
+    group: Asia-Pacific
+  - ticker: DBX5.DE
+    name: "Xtrackers MSCI Taiwan UCITS ETF 1C"
+    isin: LU0292109187
+    group: Asia-Pacific
+  - ticker: H4ZT.DE
+    name: "HSBC MSCI Indonesia UCITS ETF"
+    isin: IE00B46G8275
+    group: Asia-Pacific
+  - ticker: XCS4.DE
+    name: "Xtrackers MSCI Thailand UCITS ETF 1C"
+    isin: LU0514694701
+    group: Asia-Pacific
+  - ticker: XCS3.DE
+    name: "Xtrackers MSCI Malaysia UCITS ETF 1C"
+    isin: LU0514694370
+    group: Asia-Pacific
+  - ticker: XPQP.DE
+    name: "Xtrackers MSCI Philippines UCITS ETF 1C"
+    isin: LU0592215403
+    group: Asia-Pacific
+  - ticker: IUSS.DE
+    name: "iShares MSCI Saudi Arabia Capped UCITS ETF USD (Acc)"
+    isin: IE00BYYR0489
+    group: Middle East, Africa, frontier
+  - ticker: IQQ5.DE
+    name: "iShares MSCI Turkey UCITS ETF USD (Dist)"
+    isin: IE00B1FZS574
+    group: Middle East, Africa, frontier
+  - ticker: IBC4.DE
+    name: "iShares MSCI South Africa UCITS ETF USD (Acc)"
+    isin: IE00B52XQP83
+    group: Middle East, Africa, frontier
+  - ticker: DX2Z.DE
+    name: "Xtrackers S&P Select Frontier Swap UCITS ETF 1C"
+    isin: LU0328476410
+    group: Middle East, Africa, frontier
+  - ticker: XDWT.DE
+    name: "Xtrackers MSCI World Information Technology UCITS ETF 1C"
+    isin: IE00BM67HT60
+    group: World sectors
+  - ticker: XDWH.DE
+    name: "Xtrackers MSCI World Health Care UCITS ETF 1C"
+    isin: IE00BM67HK77
+    group: World sectors
+  - ticker: XDWF.DE
+    name: "Xtrackers MSCI World Financials UCITS ETF 1C"
+    isin: IE00BM67HL84
+    group: World sectors
+  - ticker: XDW0.DE
+    name: "Xtrackers MSCI World Energy UCITS ETF 1C"
+    isin: IE00BM67HM91
+    group: World sectors
+  - ticker: XDWI.DE
+    name: "Xtrackers MSCI World Industrials UCITS ETF 1C"
+    isin: IE00BM67HV82
+    group: World sectors
+  - ticker: XDWS.DE
+    name: "Xtrackers MSCI World Consumer Staples UCITS ETF 1C"
+    isin: IE00BM67HN09
+    group: World sectors
+  - ticker: XDWC.DE
+    name: "Xtrackers MSCI World Consumer Discretionary UCITS ETF 1C"
+    isin: IE00BM67HP23
+    group: World sectors
+  - ticker: XDWU.DE
+    name: "Xtrackers MSCI World Utilities UCITS ETF 1C"
+    isin: IE00BM67HQ30
+    group: World sectors
+  - ticker: XDWM.DE
+    name: "Xtrackers MSCI World Materials UCITS ETF 1C"
+    isin: IE00BM67HS53
+    group: World sectors
+  - ticker: XWTS.DE
+    name: "Xtrackers MSCI World Communication Services UCITS ETF 1C"
+    isin: IE00BM67HR47
+    group: World sectors
+  - ticker: EXV1.DE
+    name: "iShares STOXX Europe 600 Banks UCITS ETF (DE)"
+    isin: DE000A0F5UJ7
+    group: Europe sectors
+  - ticker: EXH5.DE
+    name: "iShares STOXX Europe 600 Insurance UCITS ETF (DE)"
+    isin: DE000A0H08K7
+    group: Europe sectors
+  - ticker: EXH1.DE
+    name: "iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE)"
+    isin: DE000A0H08M3
+    group: Europe sectors
+  - ticker: EXV5.DE
+    name: "iShares STOXX Europe 600 Automobiles & Parts UCITS ETF (DE) EUR (Dist)"
+    isin: DE000A0Q4R28
+    group: Europe sectors
+  - ticker: EXV8.DE
+    name: "iShares STOXX Europe 600 Construction & Materials UCITS ETF (DE)"
+    isin: DE000A0H08F7
+    group: Europe sectors
+  - ticker: EXV7.DE
+    name: "iShares STOXX Europe 600 Chemicals UCITS ETF (DE)"
+    isin: DE000A0H08E0
+    group: Europe sectors
+  - ticker: EXV6.DE
+    name: "iShares STOXX Europe 600 Basic Resources UCITS ETF (DE)"
+    isin: DE000A0F5UK5
+    group: Europe sectors
+  - ticker: EXV2.DE
+    name: "iShares STOXX Europe 600 Telecommunications UCITS ETF (DE)"
+    isin: DE000A0H08R2
+    group: Europe sectors
+  - ticker: EXH3.DE
+    name: "iShares STOXX Europe 600 Food & Beverage UCITS ETF (DE)"
+    isin: DE000A0H08H3
+    group: Europe sectors
+  - ticker: EXV9.DE
+    name: "iShares STOXX Europe 600 Travel & Leisure UCITS ETF (DE)"
+    isin: DE000A0H08S0
+    group: Europe sectors
+  - ticker: IUS2.DE
+    name: "iShares S&P U.S. Banks UCITS ETF USD (Acc)"
+    isin: IE00BD3V0B10
+    group: US sectors
+  - ticker: 2B70.DE
+    name: "iShares Nasdaq US Biotechnology UCITS ETF USD (Acc)"
+    isin: IE00BYXG2H39
+    group: US sectors
+  - ticker: SMLD.DE
+    name: "Invesco Morningstar US Energy Infrastructure MLP UCITS ETF Dist"
+    isin: IE00B8CJW150
+    group: US sectors
+  - ticker: VVSM.DE
+    name: "VanEck Semiconductor UCITS ETF - USD Acc"
+    isin: IE00BMC38736
+    group: US sectors
+  - ticker: IQQH.DE
+    name: "iShares Global Clean Energy Transition UCITS ETF USD (Dist)"
+    isin: IE00B1XNHC34
+    group: Themes
+  - ticker: IQQQ.DE
+    name: "iShares Global Water UCITS ETF USD (Dist)"
+    isin: IE00B1TXK627
+    group: Themes
+  - ticker: IQQI.DE
+    name: "iShares Global Infrastructure UCITS ETF USD (Dist)"
+    isin: IE00B1FZS467
+    group: Themes
+  - ticker: TRET.DE
+    name: "VanEck Global Real Estate UCITS ETF"
+    isin: NL0009690239
+    group: Themes
+  - ticker: D5BK.DE
+    name: "Xtrackers FTSE Developed Europe Real Estate UCITS ETF 1C"
+    isin: LU0489337690
+    group: Themes
+  - ticker: L0CK.DE
+    name: "iShares Digital Security UCITS ETF USD (Acc)"
+    isin: IE00BG0J4C88
+    group: Themes
+  - ticker: 2B76.DE
+    name: "iShares Automation & Robotics UCITS ETF USD (Acc)"
+    isin: IE00BYZK4552
+    group: Themes
+  - ticker: 2B77.DE
+    name: "iShares Ageing Population UCITS ETF USD (Acc)"
+    isin: IE00BYZK4669
+    group: Themes
+  - ticker: IUSB.DE
+    name: "iShares Global Timber & Forestry UCITS ETF USD (Dist)"
+    isin: IE00B27YCF74
+    group: Themes
+  - ticker: WMIN.DE
+    name: "VanEck Global Mining UCITS ETF"
+    isin: IE00BDFBTQ78
+    group: Themes
+  - ticker: G2X.DE
+    name: "VanEck Gold Miners UCITS ETF"
+    isin: IE00BQQP9F84
+    group: Themes
+  - ticker: IS3Q.DE
+    name: "iShares Edge MSCI World Quality Factor UCITS ETF USD (Acc)"
+    isin: IE00BP3QZ601
+    group: Factors
+  - ticker: IS3S.DE
+    name: "iShares Edge MSCI World Value Factor UCITS ETF USD (Acc)"
+    isin: IE00BP3QZB59
+    group: Factors
+  - ticker: IS3R.DE
+    name: "iShares Edge MSCI World Momentum Factor UCITS ETF USD (Acc)"
+    isin: IE00BP3QZ825
+    group: Factors
+  - ticker: IQQ0.DE
+    name: "iShares Edge MSCI World Minimum Volatility UCITS ETF USD (Acc)"
+    isin: IE00B8FHGS14
+    group: Factors
+  - ticker: VGWD.DE
+    name: "Vanguard FTSE All-World High Dividend Yield UCITS ETF - (USD) Dist"
+    isin: IE00B8GKDB10
+    group: Factors
+  - ticker: SPYD.DE
+    name: "SPDR S&P U.S. Dividend Aristocrats UCITS ETF (Dist)"
+    isin: IE00B6YX5D40
+    group: Factors
+  - ticker: ZPRV.DE
+    name: "SPDR MSCI USA Small Cap Value Weighted UCITS ETF"
+    isin: IE00BSPLC413
+    group: Factors
+  - ticker: ZPRX.DE
+    name: "SPDR MSCI Europe Small Cap Value Weighted UCITS ETF"
+    isin: IE00BSPLC298
+    group: Factors
+  - ticker: IS04.DE
+    name: "iShares $ Treasury Bond 20+yr UCITS ETF USD (Dist)"
+    isin: IE00BSKRJZ44
+    group: Bonds
+  - ticker: IUSU.DE
+    name: "iShares $ Treasury Bond 1-3yr UCITS ETF USD (Dist)"
+    isin: IE00B14X4S71
+    group: Bonds
+  - ticker: IUSM.DE
+    name: "iShares $ Treasury Bond 7-10yr UCITS ETF USD (Dist)"
+    isin: IE00B1FZS798
+    group: Bonds
+  - ticker: IBCL.DE
+    name: "iShares Govt Bond 15-30yr UCITS ETF EUR (Dist)"
+    isin: IE00B1FZS913
+    group: Bonds
+  - ticker: IS0L.DE
+    name: "iShares Germany Govt Bond UCITS ETF EUR (Dist)"
+    isin: IE00B5V94313
+    group: Bonds
+  - ticker: IS0M.DE
+    name: "iShares Italy Govt Bond UCITS ETF EUR (Dist)"
+    isin: IE00B7LW6Y90
+    group: Bonds
+  - ticker: IUST.DE
+    name: "iShares $ TIPS UCITS ETF USD (Acc)"
+    isin: IE00B1FZSC47
+    group: Bonds
+  - ticker: EUN5.DE
+    name: "iShares Core Corp Bond UCITS ETF EUR (Dist)"
+    isin: IE00B3F81R35
+    group: Bonds
+  - ticker: IS0R.DE
+    name: "iShares $ High Yield Corp Bond UCITS ETF USD (Dist)"
+    isin: IE00B4PY7Y77
+    group: Bonds
+  - ticker: EUNW.DE
+    name: "iShares High Yield Corp Bond UCITS ETF EUR (Dist)"
+    isin: IE00B66F4759
+    group: Bonds
+  - ticker: IUS7.DE
+    name: "iShares J.P. Morgan $ EM Bond UCITS ETF USD (Dist)"
+    isin: IE00B2NPKV68
+    group: Bonds
+  - ticker: XEON.DE
+    name: "Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C"
+    isin: LU0290358497
+    group: Bonds
+  - ticker: EUNA.DE
+    name: "iShares Core Global Aggregate Bond UCITS ETF EUR Hedged (Acc)"
+    isin: IE00BDBRDM35
+    group: Bonds
+  - ticker: ZPRC.DE
+    name: "SPDR Refinitiv Global Convertible Bond UCITS ETF (Dist)"
+    isin: IE00BNH72088
+    group: Bonds
+  - ticker: EXXY.DE
+    name: "iShares Diversified Commodity Swap UCITS ETF (DE)"
+    isin: DE000A0H0728
+    group: Commodities
+  - ticker: WTIC.DE
+    name: "WisdomTree Enhanced Commodity UCITS ETF USD Acc"
+    isin: IE00BYMLZY74
+    group: Commodities
