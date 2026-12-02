@@ -1,9 +1,12 @@
 """Module to test the complete training, testing, and visualization pipeline."""
 
+import os
+import tempfile
 import unittest
 
 import hydra
 import omegaconf
+import torch
 
 import evaluation.run_evaluation as run_evaluation
 import rl.run_training as run_training
@@ -38,6 +41,13 @@ class TestPipeline(unittest.TestCase):
         eval_config: RLEvaluationRunConfigSchema = omegaconf.OmegaConf.to_object(eval_config)
         eval_df = run_evaluation.run_testing(eval_config, model)
         visualize.visualize(data=eval_df)
+
+        # Evaluate from the saved model, which carries the observation statistics
+        with tempfile.TemporaryDirectory() as directory:
+            eval_config.policy.model_path = os.path.join(directory, "model.pth")
+            torch.save(model, eval_config.policy.model_path)
+            saved_eval_df = run_evaluation.run_testing(eval_config)
+        self.assertEqual(len(saved_eval_df), len(eval_df))
 
     def test_quant_pipeline(self):
         """Test that the entire quant pipeline runs as expected."""

@@ -21,7 +21,7 @@ import rl.optimizers as optimizers
 import rl.train as train
 import rl.utils as utils
 from config.run import TrainingConfigRunSchema
-from environment.utils import apply_transforms
+from environment.utils import apply_transforms, get_observation_norm, load_observation_norm
 
 
 @hydra.main(version_base=None, config_path="../cfg", config_name="rl_experiment")
@@ -161,7 +161,8 @@ def run_training(config: TrainingConfigRunSchema):
             )
         )
 
-        # Evaluation
+        # Evaluation, with the training observation statistics frozen
+        load_observation_norm(eval_env, get_observation_norm(train_env))
         metrics_to_log.update(
             evaluate.evaluate(
                 eval_env,
@@ -175,7 +176,8 @@ def run_training(config: TrainingConfigRunSchema):
 
     collector.shutdown()
 
-    # Save the exploration policy to file
+    # Save the observation statistics with the model so evaluation can reuse them
+    model.append(get_observation_norm(train_env).frozen_copy())
     logger.log_model(model)
 
     wandb.finish()

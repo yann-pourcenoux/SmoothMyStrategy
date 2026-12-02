@@ -96,6 +96,14 @@ class BaseTradingEnv(EnvBase):
         """Perform the step of the environment."""
         return self._perform_trading_action(tensordict)
 
+    @staticmethod
+    def _compute_weights(
+        cash: torch.Tensor, num_shares_owned: torch.Tensor, adj_close: torch.Tensor
+    ) -> torch.Tensor:
+        """Share of portfolio value held in each ETF, then in cash; sums to 1."""
+        values = torch.cat([num_shares_owned * adj_close, cash], dim=-1)
+        return values / torch.sum(values, dim=-1, keepdim=True)
+
     def _perform_trading_action(self, tensordict: TensorDict):
         """Perform the trading action."""
         # Check if done, it will be used at the bottom
@@ -160,6 +168,7 @@ class BaseTradingEnv(EnvBase):
             new_num_shares_owned * out["adj_close"], dim=-1, keepdim=True
         )
         reward = torch.log(new_portfolio_value / portfolio_value)
+        out["weights"] = self._compute_weights(new_cash, new_num_shares_owned, out["adj_close"])
 
         # Compute new reward
         returns_assets = torch.mean(
@@ -209,6 +218,7 @@ class BaseTradingEnv(EnvBase):
         out["cash"] = cash
         out["deposit"] = torch.ones_like(cash) * float(self._config.cash)
         out["num_shares_owned"] = num_shares_owned
+        out["weights"] = self._compute_weights(cash, num_shares_owned, out["adj_close"])
         return out
 
     def _set_seed(self, seed):
@@ -238,6 +248,11 @@ class BaseTradingEnv(EnvBase):
                 ),
                 "num_shares_owned": Unbounded(
                     shape=self.batch_size + (self._num_tickers,),
+                    device=self.device,
+                ),
+                # Per-ETF weights followed by the cash weight
+                "weights": Unbounded(
+                    shape=self.batch_size + (self._num_tickers + 1,),
                     device=self.device,
                 ),
                 **state,

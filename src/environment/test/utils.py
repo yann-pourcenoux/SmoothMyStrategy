@@ -2,6 +2,7 @@
 
 import abc
 
+import torch
 from torchrl.envs.utils import check_env_specs
 
 from config.data import DataLoaderConfigSchema, DataPreprocessingConfigSchema
@@ -49,6 +50,13 @@ def check_env_bs_tickers(
     check_env_specs(env)
     env = apply_transforms(env)
     check_env_specs(env)
+
+    # The observation ends with the per-ETF weights and the cash weight, summing to 1
+    rollout = env.rollout(10)
+    weights = rollout["next", "weights"]
+    assert weights.shape[-1] == len(tickers) + 1
+    torch.testing.assert_close(weights.sum(-1), torch.ones_like(weights.sum(-1)))
+    torch.testing.assert_close(rollout["next", "observation"][..., -weights.shape[-1] :], weights)
 
 
 class BaseTestEnvironment(abc.ABC):
