@@ -6,7 +6,6 @@ from collections.abc import Callable
 
 import torch
 import tqdm
-from tensordict import TensorDict
 from torchrl.collectors import Collector
 from torchrl.data import TensorDictPrioritizedReplayBuffer, TensorDictReplayBuffer
 from torchrl.data.replay_buffers.storages import LazyMemmapStorage
@@ -70,19 +69,6 @@ def make_replay_buffer(
             batch_size=config.batch_size,
         )
     return replay_buffer
-
-
-def compute_portfolio_value(tensordict: TensorDict) -> list[float] | list[list[float]]:
-    """Compute the value of a portfolio over the time steps and batch dimensions."""
-    portfolio_value = tensordict["cash"] + torch.sum(
-        tensordict["num_shares_owned"] * tensordict["adj_close"],
-        dim=-1,
-        keepdim=True,
-    )
-    portfolio_value = portfolio_value.squeeze(-1)
-    if len(portfolio_value.shape) == 2:
-        portfolio_value = portfolio_value.mean(dim=0)
-    return portfolio_value.tolist()
 
 
 def get_device(device: str | None) -> torch.device:
