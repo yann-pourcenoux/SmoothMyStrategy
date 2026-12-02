@@ -1,8 +1,9 @@
 """Module to define the utilities for the investment environment."""
 
 import hydra
-from torchrl.envs import CatTensors, Compose, DoubleToFloat, EnvBase, TransformedEnv
-from torchrl.envs.transforms import InitTracker, RewardSum, StepCounter, VecNormV2
+from tensordict import TensorDictBase
+from torchrl.envs import Compose, DoubleToFloat, EnvBase, TransformedEnv
+from torchrl.envs.transforms import InitTracker, RewardSum, Stack, StepCounter, VecNormV2
 
 from config.environment import EnvironmentConfigSchema
 from data.container import DataContainer
@@ -41,25 +42,44 @@ def create_env(
     )
 
 
+class FeatureVecNorm(VecNormV2):
+    """VecNormV2 with one statistic per feature, shared across ETFs and batch elements.
+
+    Inputs have shape ``[..., num_tickers, num_features]``. Every dim but the last
+    counts as a batch dim, so the statistics have shape ``[num_features]`` and fit any
+    number of ETFs.
+    """
+
+    def __init__(self, in_keys):
+        super().__init__(in_keys=in_keys, reduce_batch_dims=True)
+
+    def _per_etf(self, data: TensorDictBase) -> TensorDictBase:
+        data = data.select(*self.in_keys, strict=False)
+        return data.auto_batch_size_(batch_dims=data.ndim + 1)
+
+    def _maybe_stateful_init(self, data):
+        super()._maybe_stateful_init(self._per_etf(data))
+
+    def _stateful_update(self, data):
+        super()._stateful_update(self._per_etf(data))
+
+
 def _apply_transform_observation(env: BaseTradingEnv) -> TransformedEnv:
-    """Build the observation: normalised price features, then the portfolio weights."""
+    """Build the per-ETF observation ``features``: ``[..., num_tickers, num_features]``.
+
+    The portfolio ``weights`` (per-ETF shares then cash) stay unnormalised; the agent
+    adds them to the features itself.
+    """
     transformed_env = TransformedEnv(
         base_env=env,
         transform=Compose(
-            CatTensors(
+            Stack(
                 in_keys=env.technical_indicators,
-                dim=-1,
                 out_key="features",
-                del_keys=False,
-            ),
-            VecNormV2(in_keys=["features"]),
-            # Weights are already in [0, 1], so they skip the normalisation
-            CatTensors(
-                in_keys=["features", "weights"],
                 dim=-1,
-                out_key="observation",
                 del_keys=False,
             ),
+            FeatureVecNorm(in_keys=["features"]),
         ),
         device=env.device,
     )
