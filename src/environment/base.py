@@ -209,7 +209,7 @@ class BaseTradingEnv(EnvBase):
         # Take only the distribution of shares
         distribution = distribution[..., :-1]
         # Compute the number of shares
-        num_shares_owned = torch.floor(distribution * float(self._config.cash) / out["adj_close"])
+        num_shares_owned = distribution * float(self._config.cash) / out["adj_close"]
         # Update the cash amount
         cash = float(self._config.cash) - torch.sum(
             num_shares_owned * out["adj_close"], dim=-1, keepdim=True

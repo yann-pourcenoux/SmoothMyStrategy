@@ -2,10 +2,13 @@
 
 import unittest
 
+import numpy as np
 import torch
 
 from environment.signal_action import SignalActionEnv
 from environment.test.utils import BaseTestEnvironment, create_env
+from environment.utils import apply_transforms
+from evaluation.metrics import compute_daily_returns
 
 
 class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
@@ -72,3 +75,49 @@ class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
             ) * price_day_0
             torch.testing.assert_close(eur_traded[..., 0], eur_traded[..., 1])
             assert torch.all(torch.sign(eur_traded) == action_value / abs(action_value))
+
+    def test_reset_uniform_distribution_is_fractional(self):
+        """Test that the uniform reset splits the cash evenly over tickers and cash."""
+        tickers = ["SXR8.DE", "EUNK.DE", "IS3N.DE"]
+        cash = 10_000.0
+        env = create_env(self.environment_class, batch_size=1, tickers=tickers, cash=cash)
+
+        tensordict = env.reset()
+
+        expected = torch.full((1, len(tickers) + 1), cash / (len(tickers) + 1))
+        holdings = tensordict["num_shares_owned"] * tensordict["adj_close"]
+        torch.testing.assert_close(torch.cat([holdings, tensordict["cash"]], dim=-1), expected)
+
+    def test_deposits_and_time_weighted_returns_match_reward(self):
+        """Test that the daily TWR of the rollout matches the env reward plus benchmark.
+
+        This locks that monthly deposits show up in the rollout's `cash` and `deposit`
+        columns, which `compute_daily_returns` relies on.
+        """
+        env = create_env(
+            self.environment_class,
+            batch_size=1,
+            tickers=["SXR8.DE", "EUNK.DE"],
+            monthly_cash=1000.0,
+        )
+        env = apply_transforms(env)
+
+        def hold_policy(tensordict):
+            tensordict["action"] = torch.zeros(env.action_spec.shape)
+            return tensordict
+
+        with torch.no_grad():
+            rollout = env.rollout(
+                max_steps=env.base_env._num_time_steps, policy=hold_policy, break_when_any_done=True
+            )
+        df = env.process_rollout(rollout)
+        assert (df["deposit"].iloc[1:] > 0).sum() > 1  # Several monthly deposits happened
+
+        reward = rollout["next", "reward"][0, :, 0].numpy()
+        price = rollout["adj_close"][0].numpy()
+        next_price = rollout["next", "adj_close"][0].numpy()
+        benchmark = np.mean(next_price / price, axis=-1)
+
+        expected = np.exp(reward + np.log(benchmark)) - 1
+        daily_returns = compute_daily_returns(df).to_numpy()
+        np.testing.assert_allclose(daily_returns[1:], expected[:-1], atol=1e-5)
