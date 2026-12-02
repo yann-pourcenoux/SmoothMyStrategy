@@ -60,20 +60,6 @@ For development purposes, use:
 pip install -e ".[dev]"
 ```
 
-### Download TorchRL examples
-
-This is only needed to run TorchRL tutorials.
-
-```shell
-bash tools/install_utils/download_torchrl_implementations.sh
-```
-
-You can install the dependencies to run on mujoco env by doing:
-
-```shell
-source tools/install_utils/install_mujoco.sh
-```
-
 ## Data
 
 Prices for a universe are stored in `data/<universe>.parquet`, with a manifest in `data/<universe>.manifest.json`.
