@@ -70,6 +70,7 @@ def run_training(config: TrainingConfigRunSchema):
             data_container=train_data_container,
             seed=config.run_parameters.seed,
             device=device,
+            resample_tickers=True,
         ),
     )
     eval_env = apply_transforms(
