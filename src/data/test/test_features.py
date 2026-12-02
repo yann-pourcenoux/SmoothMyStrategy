@@ -13,6 +13,8 @@ def _create_test_data() -> pd.DataFrame:
     data = pd.DataFrame(
         {
             "close": [100, 102, 101, 103, 102, 104, 103, 105, 104, 106],
+            # Differs from close: a dividend on day 5 drops close but not adj_close.
+            "adj_close": [98, 100, 99, 101, 102, 104, 103, 105, 104, 106],
             "date": dates,
             "ticker": "AAPL",
         }
@@ -39,6 +41,14 @@ def test_feature_parsing() -> None:
         generator._parse_feature("invalid_feature_name")
 
 
+@pytest.mark.parametrize("feature_name", ["log_return_0", "return_0"])
+def test_zero_shift_rejected(feature_name: str) -> None:
+    """Test that a shift of 0 (a constant feature) is rejected."""
+    generator = FeatureGenerator()
+    with pytest.raises(ValueError, match="Shift must be positive"):
+        generator._parse_feature(feature_name)
+
+
 def test_feature_generation() -> None:
     """Test the feature generation."""
     generator = FeatureGenerator()
@@ -52,12 +62,19 @@ def test_feature_generation() -> None:
     assert "return_2" in features.columns
     assert len(features) == len(data)
 
+    # Features use adj_close, not close
+    assert not data["close"].equals(data["adj_close"])
+    assert not np.allclose(
+        features["log_return_1"].values[1:],
+        np.log(data["close"] / data["close"].shift(1)).values[1:],
+    )
+
     # Test log return values
-    expected_log_return = np.log(data["close"] / data["close"].shift(1))
+    expected_log_return = np.log(data["adj_close"] / data["adj_close"].shift(1))
     np.testing.assert_array_equal(features["log_return_1"].values, expected_log_return)
 
     # Test return values
-    expected_return = (data["close"] / data["close"].shift(2)) - 1
+    expected_return = (data["adj_close"] / data["adj_close"].shift(2)) - 1
     np.testing.assert_array_equal(features["return_2"].values, expected_return)
 
 
@@ -75,7 +92,7 @@ def test_missing_price_column() -> None:
     generator = FeatureGenerator()
     data = _create_test_data()
 
-    # Rename the close column
-    data.rename(columns={"close": "wrong_column"}, inplace=True)
+    # Rename the adj_close column
+    data.rename(columns={"adj_close": "wrong_column"}, inplace=True)
     with pytest.raises(KeyError):
         generator.generate_features(data, ["log_return_1"])
