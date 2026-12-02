@@ -76,20 +76,6 @@ def _add_date_features(dataframe: pd.DataFrame) -> pd.DataFrame:
     return dataframe
 
 
-def reset_index(dataframe: pd.DataFrame) -> pd.DataFrame:
-    """Sort the rows by date and ticker, then reset the index.
-
-    Args:
-        dataframe (pd.DataFrame): Dataframe to reset index for.
-
-    Returns:
-        pd.DataFrame: Dataframe with reset index.
-    """
-    dataframe = dataframe.sort_values(["date", "ticker"], ignore_index=True)
-    dataframe.reset_index(drop=True, inplace=True)
-    return dataframe
-
-
 def merge_dataframes(dataframe_iterator: Iterable[pd.DataFrame]) -> pd.DataFrame:
     """Merge dataframes.
 
@@ -99,10 +85,7 @@ def merge_dataframes(dataframe_iterator: Iterable[pd.DataFrame]) -> pd.DataFrame
     Returns:
         pd.DataFrame: Merged dataframe.
     """
-    dataframe = pd.concat(dataframe_iterator, ignore_index=True)
-    reset_index(dataframe)
-
-    return dataframe
+    return pd.concat(dataframe_iterator, ignore_index=True)
 
 
 def select_time_range(dataframe: pd.DataFrame, start: str | None, end: str | None) -> pd.DataFrame:
