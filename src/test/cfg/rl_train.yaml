@@ -19,6 +19,7 @@ training:
     env_class: environment.signal_action.SignalActionEnv
     cash: 1000.0
     random_initial_distribution: 1.0
+    num_tickers_per_episode: 2
     start_date: 2023-01-01
     end_date: 2024-01-01
   parameters:
@@ -43,7 +44,9 @@ logging:
 
 evaluation:
   loading:
-    tickers: ${training.loading.tickers}
+    tickers:
+      - EUNK.DE
+      - EXS1.DE
   preprocessing:
     technical_indicators: ${training.preprocessing.technical_indicators}
     start_date: ${evaluation.environment.start_date}
@@ -53,8 +56,8 @@ evaluation:
     env_class: environment.signal_action.SignalActionEnv
     batch_size: ${training.environment.batch_size}
     cash: ${training.environment.cash}
-    start_date: ${training.environment.start_date}
-    end_date: ${training.environment.end_date}
+    start_date: 2024-01-01
+    end_date: 2025-01-01
 
 run_parameters:
   seed: 0

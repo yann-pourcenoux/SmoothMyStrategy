@@ -21,6 +21,8 @@ class EnvironmentConfigSchema:
             splits it evenly.
         start_date: First date of the episode.
         end_date: Last date of the episode.
+        num_tickers_per_episode: Number of tickers an episode trades, drawn from the
+            training pool. The pool must hold at least this many tickers.
     """
 
     _target_: str = "environment.utils.create_env"
@@ -31,3 +33,4 @@ class EnvironmentConfigSchema:
     random_initial_distribution: float | None = None
     start_date: str | None = None
     end_date: str | None = None
+    num_tickers_per_episode: int = 10

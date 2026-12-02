@@ -23,6 +23,7 @@ training:
     _target_: environment.utils.create_env
     env_class: environment.signal_action.SignalActionEnv
     cash: 1000.0
+    num_tickers_per_episode: 1
     start_date: 2021-01-01
     end_date: 2023-01-01
   parameters:
@@ -46,7 +47,8 @@ logging:
 
 evaluation:
   loading:
-    tickers: ${training.loading.tickers}
+    tickers:
+      - EUNL.DE
   preprocessing:
     technical_indicators: ${training.preprocessing.technical_indicators}
     start_date: ${evaluation.environment.start_date}
@@ -54,9 +56,8 @@ evaluation:
   environment:
     _target_: environment.utils.create_env
     env_class: environment.signal_action.SignalActionEnv
-    # TODO: Change this
-    start_date: ${training.environment.start_date}
-    end_date: ${training.environment.end_date}
+    start_date: 2023-01-01
+    end_date: 2025-01-01
     cash: ${training.environment.cash}
 
 run_parameters:
