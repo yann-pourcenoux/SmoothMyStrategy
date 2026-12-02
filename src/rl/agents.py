@@ -2,16 +2,16 @@
 
 import torch
 from tensordict import NestedKey
-from tensordict.nn import InteractionType, TensorDictModule
+from tensordict.nn import InteractionType, TensorDictModule, TensorDictSequential
 from tensordict.nn.distributions import NormalParamExtractor
 from torch import nn
 from torchrl.envs import EnvBase
 from torchrl.envs.utils import ExplorationType, set_exploration_type
-from torchrl.modules import MLP, ProbabilisticActor, ValueOperator
+from torchrl.modules import ProbabilisticActor, ValueOperator
 from torchrl.modules.distributions import TanhNormal
 
 from config.rl import RLAgentConfigSchema
-from rl.models import get_activation
+from rl.models import PerETFActor, PerETFCritic, get_activation
 
 
 def make_sac_agent(
@@ -21,73 +21,45 @@ def make_sac_agent(
     device,
 ) -> tuple[nn.ModuleList, ProbabilisticActor]:
     """Make SAC agent."""
-    # Define Actor Network
-    in_keys: list[NestedKey] = ["observation"]
+    in_keys: list[NestedKey] = ["features", "weights"]
     action_spec = train_env.action_spec
     if train_env.batch_size:
         action_spec = action_spec[(0,) * len(train_env.batch_size)]
-    actor_net_kwargs = {
-        "num_cells": config.hidden_sizes,
-        "out_features": 2 * action_spec.shape[-1],
-        "activation_class": get_activation(config.activation),
-        "norm_class": torch.nn.BatchNorm1d,
-        "norm_kwargs": {
-            "num_features": config.hidden_sizes[0]
-        },  # TODO: HARDCODED BECAUSE OF THE HIDDEN SIZES
-    }
+    mlp_kwargs = {"activation_class": get_activation(config.activation)}
 
-    actor_net = MLP(**actor_net_kwargs)
-
-    dist_class = TanhNormal
-    dist_kwargs = {
-        "low": action_spec.space.low,
-        "high": action_spec.space.high,
-        "tanh_loc": False,
-    }
-
+    # Define Actor Network
     actor_extractor = NormalParamExtractor(
         scale_mapping=f"biased_softplus_{config.default_policy_scale}",
         scale_lb=config.scale_lb,  # type: ignore[arg-type]  # mypy rejects float as numbers.Number
     )
-    actor_net = nn.Sequential(actor_net, actor_extractor)
-
-    in_keys_actor = in_keys
-    actor_module = TensorDictModule(
-        actor_net,
-        in_keys=in_keys_actor,
-        out_keys=[
-            "loc",
-            "scale",
-        ],
+    actor_module = TensorDictSequential(
+        TensorDictModule(
+            PerETFActor(num_cells=config.hidden_sizes, **mlp_kwargs),
+            in_keys=in_keys,
+            out_keys=["params"],
+        ),
+        TensorDictModule(actor_extractor, in_keys=["params"], out_keys=["loc", "scale"]),
     )
+    # Every ETF has the same bounds; scalars let the actor run on any number of ETFs
+    dist_kwargs = {
+        "low": action_spec.space.low.min(),
+        "high": action_spec.space.high.max(),
+        "tanh_loc": False,
+    }
     actor = ProbabilisticActor(
         spec=action_spec,
         in_keys=["loc", "scale"],
         module=actor_module,
-        distribution_class=dist_class,
+        distribution_class=TanhNormal,
         distribution_kwargs=dist_kwargs,
         default_interaction_type=InteractionType.RANDOM,
         return_log_prob=False,
     )
 
     # Define Critic Network
-    qvalue_net_kwargs = {
-        "num_cells": config.hidden_sizes,
-        "out_features": 1,
-        "activation_class": get_activation(config.activation),
-        "norm_class": torch.nn.BatchNorm1d,
-        "norm_kwargs": {
-            "num_features": config.hidden_sizes[0]
-        },  # TODO: HARDCODED BECAUSE OF THE HIDDEN SIZES
-    }
-
-    qvalue_net = MLP(
-        **qvalue_net_kwargs,
-    )
-
     qvalue = ValueOperator(
-        in_keys=["action"] + in_keys,
-        module=qvalue_net,
+        in_keys=in_keys + ["action"],
+        module=PerETFCritic(num_cells=config.hidden_sizes, **mlp_kwargs),
     )
 
     model = nn.ModuleList([actor, qvalue]).to(device)
