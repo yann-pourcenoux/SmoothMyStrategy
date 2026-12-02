@@ -8,7 +8,6 @@ training:
       - SXR8.DE
   preprocessing:
     technical_indicators:
-      - log_return_0
       - log_return_1
       - log_return_2
       - log_return_3

@@ -42,12 +42,15 @@ class FeatureGenerator:
                 - dictionary of parameters
 
         Raises:
-            ValueError: If feature name doesn't match any known pattern
+            ValueError: If feature name doesn't match any known pattern, or if the
+                shift is 0 (the feature would be constant)
         """
         for pattern, (func_name, param_names) in self.FEATURE_PATTERNS.items():
             match = re.match(pattern, feature_name)
             if match:
                 params = [int(x) for x in match.groups()]
+                if "shift" in param_names and params[param_names.index("shift")] == 0:
+                    raise ValueError(f"Shift must be positive, got 0: {feature_name}")
                 return func_name, dict(zip(param_names, params))
 
         raise ValueError(f"Unknown feature pattern: {feature_name}")
@@ -62,7 +65,7 @@ class FeatureGenerator:
         Returns:
             Series containing the log returns
         """
-        prices = data["close"]
+        prices = data["adj_close"]
         return np.log(prices / prices.shift(shift))
 
     def _generate_return(self, data: pd.DataFrame, shift: int) -> pd.Series:
@@ -75,7 +78,7 @@ class FeatureGenerator:
         Returns:
             Series containing the returns
         """
-        prices = data["close"]
+        prices = data["adj_close"]
         return (prices / prices.shift(shift)) - 1
 
     def generate_features(self, data: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
