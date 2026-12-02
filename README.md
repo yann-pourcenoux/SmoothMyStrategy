@@ -54,10 +54,10 @@ You can install the package by doing the following command:
 pip install -e .
 ```
 
-For development purposes, use:
+For development (includes the `dev` dependency group), use:
 
 ```shell
-pip install -e ".[dev]"
+uv sync
 ```
 
 ## Data
