@@ -8,7 +8,11 @@ from environment.base import BaseTradingEnv
 
 
 class SignalActionEnv(BaseTradingEnv):
-    """Class to define the trading environment."""
+    """Flexible trading environment: buys and sells freely.
+
+    Actions are signed trading signals per ETF: positive buys, negative sells. Use it
+    for strategies that rebalance. For dollar-cost averaging, see WeightActionEnv.
+    """
 
     batch_locked: bool = False
 

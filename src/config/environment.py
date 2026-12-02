@@ -5,9 +5,26 @@ import pydantic
 
 @pydantic.dataclasses.dataclass
 class EnvironmentConfigSchema:
-    """Configuration schema for the environment."""
+    """Configuration schema for the environment.
 
-    _target_: str = "environment.utils.create_signal_action_env"
+    Attributes:
+        _target_: Factory Hydra calls to build the environment.
+        env_class: Environment to build. "environment.signal_action.SignalActionEnv"
+            is the flexible env (buys and sells freely).
+            "environment.weight_action.WeightActionEnv" is the DCA env (spends a
+            fraction of available cash per ETF each step, buy-only by design).
+        batch_size: Number of parallel environments, or None for unbatched.
+        cash: Initial capital, split across the ETFs and cash at reset.
+        monthly_cash: Monthly deposit, added to cash at the start of each month.
+            Applies to every env; set it to model dollar-cost averaging.
+        random_initial_distribution: Scale of the random initial split of cash. None
+            splits it evenly.
+        start_date: First date of the episode.
+        end_date: Last date of the episode.
+    """
+
+    _target_: str = "environment.utils.create_env"
+    env_class: str = "environment.signal_action.SignalActionEnv"
     batch_size: int | None = 1
     cash: float | str = 1e6
     monthly_cash: float | str = 0.0
