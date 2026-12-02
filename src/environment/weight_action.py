@@ -26,8 +26,11 @@ class WeightActionEnv(BaseTradingEnv):
         Returns:
             TensorDict with processed actions representing shares to purchase.
         """
+        action = tensordict["action"]
+        # Scale weights summing above 1 down to 1; weights summing to 1 or less are unchanged.
+        weights = action / action.sum(-1, keepdim=True).clamp(min=1)
         # Convert weights to shares: weight * available_cash / price_per_share
-        tensordict["action"] = tensordict["action"] * tensordict["cash"] / tensordict["adj_close"]
+        tensordict["action"] = weights * tensordict["cash"] / tensordict["adj_close"]
         return tensordict
 
     def _get_action_spec(self) -> Bounded:

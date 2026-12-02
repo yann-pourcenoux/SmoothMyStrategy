@@ -46,3 +46,31 @@ class TestWeightActionEnv(BaseTestEnvironment, unittest.TestCase):
         torch.testing.assert_close(tensordict["next"]["reward"], reward)
         torch.testing.assert_close(tensordict["next"]["cash"], cash_day_1)
         torch.testing.assert_close(tensordict["next"]["num_shares_owned"], num_shares_owned_day_1)
+
+    def test_weights_above_one_are_normalised(self):
+        """Weights summing above 1 are scaled down so equal weights give equal EUR
+        allocations, whatever the prices, and nothing is sold."""
+        batch_size = 2
+        env = create_env(
+            self.environment_class,
+            batch_size=batch_size,
+            tickers=["SXR8.DE", "EUNK.DE", "IS3N.DE"],
+        )
+
+        tensordict = env.reset()
+        tensordict["action"] = torch.full(
+            (batch_size, 3), 0.5, dtype=torch.float32, device=env.device
+        )
+        price_day_0 = env.states_per_day[0]["adj_close"]
+        cash_day_0 = tensordict["cash"]
+        num_shares_owned_day_0 = tensordict["num_shares_owned"]
+
+        tensordict = env.step(tensordict)
+
+        shares_bought = tensordict["next"]["num_shares_owned"] - num_shares_owned_day_0
+        eur_spent = shares_bought * price_day_0
+        assert torch.all(shares_bought >= 0)
+        torch.testing.assert_close(eur_spent, (cash_day_0 / 3).expand_as(eur_spent))
+        torch.testing.assert_close(
+            tensordict["next"]["cash"], torch.zeros_like(cash_day_0), atol=1e-2, rtol=0
+        )
