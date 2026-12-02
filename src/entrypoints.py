@@ -25,7 +25,7 @@ def run_test():
 
 
 def run_visualization():
-    """Format the code using ruff."""
+    """Launch the Streamlit visualization app."""
     os.system("streamlit run src/visualization/visualize.py")
 
 
