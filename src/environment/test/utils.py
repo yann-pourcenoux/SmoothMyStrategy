@@ -19,6 +19,7 @@ def create_env(
     environment_class: type[BaseTradingEnv],
     batch_size: int | None,
     tickers: list[str],
+    resample_tickers: bool = False,
     **config_kwargs,
 ) -> BaseTradingEnv:
     env = environment_class(
@@ -38,6 +39,7 @@ def create_env(
                 end_date=END_DATE,
             ),
         ),
+        resample_tickers=resample_tickers,
     )
     return env
 

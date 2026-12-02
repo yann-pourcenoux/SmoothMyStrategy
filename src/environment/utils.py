@@ -15,6 +15,7 @@ def create_env(
     data_container: DataContainer,
     seed: int | None,
     device: str,
+    resample_tickers: bool = False,
     **config_kwargs,
 ) -> BaseTradingEnv:
     """Create a trading environment from config parameters.
@@ -28,6 +29,8 @@ def create_env(
         data_container: DataContainer instance for the environment.
         seed: Random seed for the environment.
         device: Device to run the environment on.
+        resample_tickers: Draw ``num_tickers_per_episode`` tickers from the pool at every
+            reset (training). False uses every ticker in a fixed order (evaluation).
         **config_kwargs: Configuration parameters for EnvironmentConfigSchema.
 
     Returns:
@@ -39,6 +42,7 @@ def create_env(
         data_container=data_container,
         seed=seed,
         device=device,
+        resample_tickers=resample_tickers,
     )
 
 

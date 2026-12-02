@@ -1,6 +1,7 @@
 """Module to define the environment to trade stocks."""
 
 from abc import abstractmethod
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -18,6 +19,11 @@ class BaseTradingEnv(EnvBase):
 
     The actions are supposed to a number of shares to buy or sell. It is on the child
     class to define the action space and define the actions mapping.
+
+    With ``resample_tickers``, the env holds the whole ticker pool and draws
+    ``config.num_tickers_per_episode`` tickers at every reset, shared by all batch
+    elements. Without it (evaluation), the env uses every ticker in the container's
+    order.
     """
 
     batch_locked: bool = False
@@ -28,15 +34,27 @@ class BaseTradingEnv(EnvBase):
         data_container: DataContainer,
         seed: int | None = None,
         device: str = "cpu",
+        resample_tickers: bool = False,
     ):
         batch_size = torch.Size([config.batch_size]) if config.batch_size is not None else None
         super().__init__(device=device, batch_size=batch_size)
 
         self._config = config
-        self._env_data, self._num_time_steps, self._dates, self._tickers = (
+        self._env_data, self._num_time_steps, self._dates, self._pool_tickers = (
             data_container.get_env_data(config.start_date, config.end_date)
         )
-        self._num_tickers = data_container.num_tickers
+        # Every pool ticker has prices on every date: DataContainer drops none and
+        # data.preprocessing.clean_data rejects tickers with missing prices.
+        self._pool_size = data_container.num_tickers
+        self._resample_tickers = resample_tickers
+        self._num_tickers = config.num_tickers_per_episode if resample_tickers else self._pool_size
+        if self._num_tickers > self._pool_size:
+            raise ValueError(
+                f"Pool has {self._pool_size} tickers, fewer than "
+                f"num_tickers_per_episode={self._num_tickers}"
+            )
+        # Indices into the pool of the tickers the current episode trades
+        self._ticker_indices = torch.arange(self._num_tickers)
         self.technical_indicators = data_container._preprocessing_config.technical_indicators
 
         # Set up
@@ -70,7 +88,7 @@ class BaseTradingEnv(EnvBase):
             )
             for column in self.column_names:
                 data = dataframe.loc[index, column]
-                if self._num_tickers > 1:
+                if self._pool_size > 1:
                     data = data.values
                 else:
                     data = np.array([data])
@@ -85,7 +103,10 @@ class BaseTradingEnv(EnvBase):
             self.states_per_day.append(tensordict)
 
     def _get_state_of_day(self, day: int | torch.Tensor, batch_size: torch.Size):
-        state = self.states_per_day[day].clone()
+        # Indexing copies, so the stored states stay untouched
+        state = cast(
+            TensorDict, self.states_per_day[day].apply(lambda value: value[self._ticker_indices])
+        )
         if batch_size:
             for key, value in state.items():
                 state[key] = value.expand(batch_size + value.shape).contiguous()
@@ -189,6 +210,10 @@ class BaseTradingEnv(EnvBase):
     def _reset(self, tensordict: TensorDict | None = None) -> TensorDict:
         del tensordict  # Not used in that function
         self._day = torch.zeros((), dtype=torch.int32)
+        if self._resample_tickers:
+            # Sorted, so a pool equal to the draw keeps the pool order
+            draw = torch.randperm(self._pool_size, generator=self.rng)[: self._num_tickers]
+            self._ticker_indices = torch.sort(draw).values
         out = self._get_state_of_day(self._day, self.batch_size)
 
         # +1 comes form the cash
@@ -268,6 +293,11 @@ class BaseTradingEnv(EnvBase):
             shape=self.batch_size + (1,),
             device=self.device,
         )
+
+    @property
+    def _tickers(self) -> np.ndarray:
+        """Tickers the current episode trades."""
+        return self._pool_tickers[self._ticker_indices.numpy()]
 
     def process_rollout(self, rollout: TensorDict) -> pd.DataFrame:
         """Perform a rollout and return a DataFrame with the results."""
