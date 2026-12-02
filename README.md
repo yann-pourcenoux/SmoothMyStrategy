@@ -88,6 +88,15 @@ Later runs only fetch new days. Tickers whose adjusted prices Yahoo revised, for
 
 Experiment configs list their tickers under `loading.tickers`; each one must be in the universe (`loading.universe`, default `etfs_eur`).
 
+## Environments
+
+Both RL environments build on `BaseTradingEnv`. Configs pick one with `environment.env_class`:
+
+- `environment.signal_action.SignalActionEnv`: the flexible env. Actions are trading signals; it buys and sells freely.
+- `environment.weight_action.WeightActionEnv`: the DCA (dollar-cost averaging) env. Actions are weights; each step it spends that fraction of available cash per ETF. It never sells, by design.
+
+`environment.monthly_cash` is the monthly deposit, added to cash on the first trading day of each month. It works with both envs; `cash` is the initial capital.
+
 ## Train a model
 
 To train a model, run:

@@ -8,11 +8,13 @@ from environment.base import BaseTradingEnv
 
 
 class WeightActionEnv(BaseTradingEnv):
-    """Class to define the weight-based action environment.
+    """DCA (dollar-cost averaging) environment: buy-only by design.
 
     Input actions represent portfolio weights (distribution) rather than direct trading
     signals. The actions are normalized weights that determine how to allocate available
-    cash across assets.
+    cash across assets. Each step it spends a fraction of available cash per ETF and
+    never sells; this is intended, not a missing feature. Monthly deposits come from
+    `monthly_cash` in EnvironmentConfigSchema, handled in BaseTradingEnv.
     """
 
     batch_locked: bool = False

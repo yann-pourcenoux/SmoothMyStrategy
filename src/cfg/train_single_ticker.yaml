@@ -21,7 +21,8 @@ training:
     start_date: ${training.environment.start_date}
     end_date: ${training.environment.end_date}
   environment:
-    _target_: environment.utils.create_signal_action_env
+    _target_: environment.utils.create_env
+    env_class: environment.signal_action.SignalActionEnv
     cash: 1000.0
     start_date: 2021-01-01
     end_date: 2023-01-01
@@ -52,7 +53,8 @@ evaluation:
     start_date: ${evaluation.environment.start_date}
     end_date: ${evaluation.environment.end_date}
   environment:
-    _target_: environment.utils.create_signal_action_env
+    _target_: environment.utils.create_env
+    env_class: environment.signal_action.SignalActionEnv
     # TODO: Change this
     start_date: ${training.environment.start_date}
     end_date: ${training.environment.end_date}
