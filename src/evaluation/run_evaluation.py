@@ -10,6 +10,7 @@ import pandas as pd
 import torch
 import wandb
 from omegaconf import DictConfig
+from torchrl.envs.transforms import VecNormV2
 
 import data.container
 import data.preprocessing
@@ -21,7 +22,7 @@ from config.base import BasePolicyConfigSchema
 from config.quant import QuantPolicyConfigSchema
 from config.rl import RLPolicyConfigSchema
 from config.run import EvaluationRunConfigSchema
-from environment.utils import apply_transforms
+from environment.utils import apply_transforms, load_observation_norm
 from quant.buy_random_distribution import BuyRandomDistributionPolicy
 
 
@@ -36,12 +37,8 @@ def main(cfg: DictConfig):
 
 
 def load_policy(policy_config: BasePolicyConfigSchema):
-    # Load the model
-    if isinstance(policy_config, RLPolicyConfigSchema):
-        model = torch.load(policy_config.model_path, weights_only=False)
-        return model[0]
-    # Handle quant models
-    elif isinstance(policy_config, QuantPolicyConfigSchema):
+    # Handle quant models (RL models are loaded in run_testing)
+    if isinstance(policy_config, QuantPolicyConfigSchema):
         # Create the quant algorithm based on configuration
         if policy_config.algorithm_name == "BuyRandomDistribution":
             return BuyRandomDistributionPolicy()
@@ -87,10 +84,18 @@ def run_testing(
         ),
     )
 
+    if model is None and isinstance(config.policy, RLPolicyConfigSchema):
+        model = torch.load(config.policy.model_path, weights_only=False)
+
     if model is None:
         exploration_policy = load_policy(config.policy)
     else:
         exploration_policy = model[0]
+        # Normalise observations with the statistics saved at the end of training
+        observation_norm = next((m for m in model if isinstance(m, VecNormV2)), None)
+        if observation_norm is None:
+            raise ValueError("The model has no saved observation statistics, retrain it.")
+        load_observation_norm(eval_env, observation_norm)
 
     # Compute metrics
     metrics_to_log, eval_df = evaluate.evaluate(

@@ -69,17 +69,24 @@ def create_weight_action_env(
 
 
 def _apply_transform_observation(env: BaseTradingEnv) -> TransformedEnv:
-    """Concatenates the columns into an observation key."""
+    """Build the observation: normalised price features, then the portfolio weights."""
     transformed_env = TransformedEnv(
         base_env=env,
         transform=Compose(
             CatTensors(
                 in_keys=env.technical_indicators,
                 dim=-1,
+                out_key="features",
+                del_keys=False,
+            ),
+            VecNormV2(in_keys=["features"]),
+            # Weights are already in [0, 1], so they skip the normalisation
+            CatTensors(
+                in_keys=["features", "weights"],
+                dim=-1,
                 out_key="observation",
                 del_keys=False,
             ),
-            VecNormV2(in_keys=["observation"]),
         ),
         device=env.device,
     )
@@ -106,3 +113,20 @@ def apply_transforms(env: EnvBase) -> TransformedEnv:
     env = _apply_transform_observation(env)
     env = _apply_transforms(env)
     return env
+
+
+def get_observation_norm(env: EnvBase) -> VecNormV2:
+    """Return the VecNormV2 transform that normalises the observation of ``env``."""
+    while isinstance(env, TransformedEnv):
+        for transform in env.transform:
+            if isinstance(transform, VecNormV2):
+                return transform
+        env = env.base_env
+    raise ValueError("The environment has no VecNormV2 transform.")
+
+
+def load_observation_norm(env: EnvBase, source: VecNormV2) -> None:
+    """Make ``env`` normalise observations with the frozen statistics of ``source``."""
+    target = get_observation_norm(env)
+    target.load_state_dict(source.frozen_copy().state_dict())
+    target.freeze()
