@@ -32,7 +32,7 @@ jobs:
       - name: Download test data
         run: |
           mkdir -p data
-          uv run run_download --tickers SXR8.DE EUNK.DE IS3N.DE
+          uv run run_download --tickers SXR8.DE EUNK.DE IS3N.DE EXS1.DE
 
       - name: Run tests
         run: |

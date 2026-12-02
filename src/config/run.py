@@ -1,5 +1,6 @@
 """Module that contains the config schemas."""
 
+import datetime
 import os
 from dataclasses import field
 
@@ -51,6 +52,29 @@ class BaseTrainingRunConfigSchema:
     run_parameters: RunParameters = field(default_factory=RunParameters)
     agent: BaseAgentConfigSchema = field(default_factory=BaseAgentConfigSchema)
 
+    @pydantic.model_validator(mode="after")
+    def check_train_eval_split(self) -> "BaseTrainingRunConfigSchema":
+        """Reject eval tickers or dates seen in training, or a too small pool."""
+        pool = self.training.loading.tickers
+        num_tickers = self.training.environment.num_tickers_per_episode
+        if len(pool) < num_tickers:
+            raise ValueError(
+                f"Training pool has {len(pool)} tickers, fewer than "
+                f"num_tickers_per_episode={num_tickers}"
+            )
+        overlap = sorted(set(pool) & set(self.evaluation.loading.tickers))
+        if overlap:
+            raise ValueError(f"Evaluation tickers are in the training pool: {overlap}")
+        train_end = self.training.environment.end_date
+        eval_start = self.evaluation.environment.start_date
+        if train_end is None or eval_start is None:
+            raise ValueError("Training end date and evaluation start date must be set")
+        if datetime.date.fromisoformat(eval_start) < datetime.date.fromisoformat(train_end):
+            raise ValueError(
+                f"Evaluation start date {eval_start} is before training end date {train_end}"
+            )
+        return self
+
 
 @pydantic.dataclasses.dataclass
 class EvaluationRunConfigSchema:
@@ -86,6 +110,7 @@ class QuantEvaluationRunConfigSchema(EvaluationRunConfigSchema):
 cs = ConfigStore.instance()
 
 cs.store(name="calibration", node=CalibrationRunConfigSchema())
-cs.store(name="training", node=TrainingConfigRunSchema())
+# Stored as a class: its empty default pool would fail the split validation
+cs.store(name="training", node=TrainingConfigRunSchema)
 cs.store(name="rl_evaluation", node=RLEvaluationRunConfigSchema())
 cs.store(name="quant_evaluation", node=QuantEvaluationRunConfigSchema())
