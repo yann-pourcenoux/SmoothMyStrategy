@@ -31,7 +31,6 @@ class EvaluationConfigSchema:
         default_factory=lambda: EnvironmentConfigSchema(
             batch_size=1,
             cash="${train_environment.cash}",
-            random_initial_distribution=1.0,
             start_date="${train_environment.end_date}",
         )
     )
