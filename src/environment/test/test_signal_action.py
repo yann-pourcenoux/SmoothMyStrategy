@@ -51,6 +51,37 @@ class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
         torch.testing.assert_close(tensordict["next"]["cash"], cash_day_1)
         torch.testing.assert_close(tensordict["next"]["num_shares_owned"], num_shares_owned_day_1)
 
+    def test_transaction_costs(self):
+        """A sell pays the cost from its proceeds; a buy of all the cash stays
+        solvent."""
+        cost_bps = 10.0
+        env = create_env(
+            self.environment_class,
+            batch_size=1,
+            tickers=["SXR8.DE"],
+            transaction_cost_bps=cost_bps,
+        )
+        tensordict = env.reset()
+        price = tensordict["adj_close"]
+        shares = tensordict["num_shares_owned"]
+
+        # Sell half the position
+        tensordict["action"] = torch.full((1, 1), -0.5, device=env.device)
+        tensordict = step_mdp(env.step(tensordict))
+        sold = shares / 2
+        expected_cash = sold * price * (1 - cost_bps / 1e4)
+        torch.testing.assert_close(tensordict["cash"], expected_cash)
+
+        # Buy as much as possible: the cost limits the shares bought, cash stays >= 0
+        cash, price = tensordict["cash"], tensordict["adj_close"]
+        shares = tensordict["num_shares_owned"]
+        tensordict["action"] = torch.ones((1, 1), device=env.device)
+        tensordict = env.step(tensordict)["next"]
+        bought = tensordict["num_shares_owned"] - shares
+        torch.testing.assert_close(bought, cash / (price * (1 + cost_bps / 1e4)))
+        # Float32 rounding on a ~500k cash amount leaves a few cents either way
+        assert torch.all(tensordict["cash"].abs() < 1e-6 * cash)
+
     def test_same_action_same_eur_exposure(self):
         """Test that the same action trades the same EUR amount for ETFs with different
         prices."""
