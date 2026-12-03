@@ -154,6 +154,8 @@ class BaseTradingEnv(EnvBase):
 
         actions = self._convert_actions(tensordict)["action"]
 
+        # Proportional cost on the traded value, paid from cash on buys and sells
+        cost_rate = float(self._config.transaction_cost_bps) / 1e4
         sorted_indices = torch.argsort(actions, dim=-1, descending=False)
         for indices in torch.t(sorted_indices):
             indices = torch.unsqueeze(indices, dim=-1)
@@ -162,7 +164,7 @@ class BaseTradingEnv(EnvBase):
 
             with torch.no_grad():
                 min_num_shares_action = -num_shares_owned
-                max_num_shares_action = new_cash / price_share
+                max_num_shares_action = new_cash / (price_share * (1 + cost_rate))
 
             num_shares_action = torch.clamp(
                 input=torch.gather(actions, dim=-1, index=indices),
@@ -171,7 +173,7 @@ class BaseTradingEnv(EnvBase):
             )
 
             num_shares_owned += num_shares_action
-            new_cash -= price_share * num_shares_action
+            new_cash -= price_share * (num_shares_action + cost_rate * num_shares_action.abs())
             new_num_shares_owned.scatter_(dim=-1, index=indices, src=num_shares_owned)
 
         self._day += 1

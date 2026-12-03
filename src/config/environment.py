@@ -23,6 +23,8 @@ class EnvironmentConfigSchema:
             invested; the DCA env keeps an equal cash share (start_invested).
         start_date: First date of the episode.
         end_date: Last date of the episode.
+        transaction_cost_bps: Cost of a trade in basis points of the traded value,
+            paid from cash on buys and sells. The reward benchmark pays none.
         num_tickers_per_episode: Number of tickers an episode trades, drawn from the
             training pool. The pool must hold at least this many tickers.
     """
@@ -36,3 +38,4 @@ class EnvironmentConfigSchema:
     start_date: str | None = None
     end_date: str | None = None
     num_tickers_per_episode: int = 10
+    transaction_cost_bps: float = 10.0
