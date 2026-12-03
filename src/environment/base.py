@@ -212,7 +212,8 @@ class BaseTradingEnv(EnvBase):
         self._day = torch.zeros((), dtype=torch.int32)
         if self._resample_tickers:
             # Sorted, so a pool equal to the draw keeps the pool order
-            draw = torch.randperm(self._pool_size, generator=self.rng)[: self._num_tickers]
+            draw = torch.randperm(self._pool_size, generator=self.rng, device=self.device)
+            draw = draw[: self._num_tickers].cpu()
             self._ticker_indices = torch.sort(draw).values
         out = self._get_state_of_day(self._day, self.batch_size)
 
@@ -224,7 +225,8 @@ class BaseTradingEnv(EnvBase):
         }
         if self._config.random_initial_distribution is not None:
             distribution = (
-                torch.rand(**distribution_args) * self._config.random_initial_distribution
+                torch.rand(**distribution_args, generator=self.rng)
+                * self._config.random_initial_distribution
             )
             distribution = torch.softmax(distribution, dim=-1)
         else:
@@ -248,7 +250,8 @@ class BaseTradingEnv(EnvBase):
 
     def _set_seed(self, seed):
         self._seed = seed
-        self.rng = torch.manual_seed(seed)
+        # Own generator, so env draws do not depend on other users of the global RNG
+        self.rng = torch.Generator(device=self.device).manual_seed(seed)
 
     def _make_spec(self):
         # Determine dtypes from the first day's data

@@ -49,6 +49,25 @@ class TestPipeline(unittest.TestCase):
             saved_eval_df = run_evaluation.run_testing(eval_config)
         self.assertEqual(len(saved_eval_df), len(eval_df))
 
+    def test_same_seed_same_training(self):
+        """Two trainings with the same seed end with identical weights."""
+        with hydra.initialize(
+            version_base=None,
+            config_path="cfg",
+            job_name="run_rl_seed_test",
+        ):
+            config = hydra.compose(
+                config_name="rl_train", overrides=["training.parameters.num_epochs=1"]
+            )
+
+        def train_weights():
+            run_config: TrainingConfigRunSchema = omegaconf.OmegaConf.to_object(config)
+            model = run_training.run_training(run_config)
+            return [p.detach().clone() for p in model[:2].parameters()]
+
+        for first, second in zip(train_weights(), train_weights(), strict=True):
+            torch.testing.assert_close(first, second, rtol=0, atol=0)
+
     def test_quant_pipeline(self):
         """Test that the entire quant pipeline runs as expected."""
         with hydra.initialize(

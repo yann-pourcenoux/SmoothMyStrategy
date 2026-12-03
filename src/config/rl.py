@@ -42,7 +42,9 @@ class ReplayBufferConfigSchema:
     beta: float = 0.5
     buffer_size: int = 10000000
     buffer_scratch_dir: str | None = None
-    prefetch: int = 3
+    # Prefetch samples in background threads that share the global RNG, so runs stop
+    # being reproducible from the seed.
+    prefetch: int = 0
     pin_memory: bool = False
 
 
