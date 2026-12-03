@@ -5,6 +5,7 @@ import unittest
 import torch
 from torchrl.envs.utils import check_env_specs
 
+from environment.base import fixed_ticker_subsets
 from environment.signal_action import SignalActionEnv
 from environment.test.utils import create_env
 
@@ -83,8 +84,9 @@ class TestResampleTickers(unittest.TestCase):
         torch.testing.assert_close(out["reward"], expected)
 
     def test_eval_tickers_fixed(self):
-        """Without resampling, every reset uses all configured tickers in order."""
-        env = create_env(SignalActionEnv, batch_size=1, tickers=POOL, num_tickers_per_episode=2)
+        """Without resampling, a pool no larger than num_tickers_per_episode is one
+        subset: every reset uses all configured tickers in order."""
+        env = create_env(SignalActionEnv, batch_size=1, tickers=POOL, num_tickers_per_episode=4)
         check_env_specs(env)
         for _ in range(3):
             rollout = env.rollout(3)
@@ -92,6 +94,40 @@ class TestResampleTickers(unittest.TestCase):
             assert rollout["adj_close"].shape[-1] == len(POOL)
         df = env.process_rollout(rollout)
         assert [c for c in df.columns if c.startswith("close_")] == [f"close_{t}" for t in POOL]
+
+
+class TestFixedTickerSubsets(unittest.TestCase):
+    """Test the fixed ticker subsets used for evaluation."""
+
+    def test_subsets_are_distinct_sorted_and_fixed(self):
+        """Draws give distinct sorted subsets, the same on every call."""
+        subsets = fixed_ticker_subsets(pool_size=20, size=5, count=16)
+        assert subsets.shape == (16, 5)
+        assert len({tuple(row.tolist()) for row in subsets}) == 16
+        assert torch.equal(subsets, torch.sort(subsets, dim=-1).values)
+        assert torch.equal(subsets, fixed_ticker_subsets(pool_size=20, size=5, count=16))
+
+    def test_small_pool_gives_every_subset(self):
+        """With fewer possible subsets than requested, every subset is used once."""
+        assert fixed_ticker_subsets(pool_size=4, size=2, count=16).shape == (6, 2)
+        assert fixed_ticker_subsets(pool_size=3, size=3, count=16).tolist() == [[0, 1, 2]]
+
+    def test_resets_cycle_through_subsets(self):
+        """Without resampling, each reset moves to the next fixed subset."""
+        env = create_env(
+            SignalActionEnv,
+            batch_size=1,
+            tickers=POOL,
+            num_tickers_per_episode=2,
+            num_ticker_subsets=3,
+        )
+        assert env.num_ticker_subsets == 3
+        draws = []
+        for _ in range(6):
+            env.reset()
+            draws.append(tuple(env._tickers))
+        assert len(set(draws[:3])) == 3
+        assert draws[3:] == draws[:3]
 
 
 if __name__ == "__main__":

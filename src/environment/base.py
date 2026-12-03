@@ -1,5 +1,7 @@
 """Module to define the environment to trade stocks."""
 
+import itertools
+import math
 from abc import abstractmethod
 from typing import cast
 
@@ -14,6 +16,22 @@ from config.environment import EnvironmentConfigSchema
 from data.container import DataContainer
 
 
+def fixed_ticker_subsets(pool_size: int, size: int, count: int) -> torch.Tensor:
+    """Return ``count`` distinct sorted subsets of ``size`` pool indices.
+
+    The draw uses a fixed seed, so every run, arm and baseline gets the same subsets.
+    When the pool has no more than ``count`` subsets, return all of them.
+    """
+    if math.comb(pool_size, size) <= count:
+        return torch.tensor(list(itertools.combinations(range(pool_size), size)))
+    generator = torch.Generator().manual_seed(0)
+    subsets: set[tuple[int, ...]] = set()
+    while len(subsets) < count:
+        draw = torch.randperm(pool_size, generator=generator)[:size]
+        subsets.add(tuple(sorted(draw.tolist())))
+    return torch.tensor(sorted(subsets))
+
+
 class BaseTradingEnv(EnvBase):
     """Class to define the base trading environment.
 
@@ -22,8 +40,9 @@ class BaseTradingEnv(EnvBase):
 
     With ``resample_tickers``, the env holds the whole ticker pool and draws
     ``config.num_tickers_per_episode`` tickers at every reset, shared by all batch
-    elements. Without it (evaluation), the env uses every ticker in the container's
-    order.
+    elements. Without it (evaluation), the env holds ``config.num_ticker_subsets`` fixed
+    subsets of that many tickers (see fixed_ticker_subsets) and each reset moves to the
+    next one. A pool no larger than ``num_tickers_per_episode`` is a single subset.
     """
 
     batch_locked: bool = False
@@ -50,14 +69,23 @@ class BaseTradingEnv(EnvBase):
         # data.preprocessing.clean_data rejects tickers with missing prices.
         self._pool_size = data_container.num_tickers
         self._resample_tickers = resample_tickers
-        self._num_tickers = config.num_tickers_per_episode if resample_tickers else self._pool_size
-        if self._num_tickers > self._pool_size:
-            raise ValueError(
-                f"Pool has {self._pool_size} tickers, fewer than "
-                f"num_tickers_per_episode={self._num_tickers}"
+        if resample_tickers:
+            self._num_tickers = config.num_tickers_per_episode
+            if self._num_tickers > self._pool_size:
+                raise ValueError(
+                    f"Pool has {self._pool_size} tickers, fewer than "
+                    f"num_tickers_per_episode={self._num_tickers}"
+                )
+            self._ticker_subsets = torch.arange(self._num_tickers)[None]
+        else:
+            self._num_tickers = min(config.num_tickers_per_episode, self._pool_size)
+            self._ticker_subsets = fixed_ticker_subsets(
+                self._pool_size, self._num_tickers, config.num_ticker_subsets
             )
+        # Fixed subset of the current episode; the next reset moves to the next one
+        self._subset = -1
         # Indices into the pool of the tickers the current episode trades
-        self._ticker_indices = torch.arange(self._num_tickers)
+        self._ticker_indices = self._ticker_subsets[0]
         self.technical_indicators = data_container._preprocessing_config.technical_indicators
 
         # Set up
@@ -220,6 +248,9 @@ class BaseTradingEnv(EnvBase):
             draw = torch.randperm(self._pool_size, generator=self.rng, device=self.device)
             draw = draw[: self._num_tickers].cpu()
             self._ticker_indices = torch.sort(draw).values
+        else:
+            self._subset = (self._subset + 1) % len(self._ticker_subsets)
+            self._ticker_indices = self._ticker_subsets[self._subset]
         out = self._get_state_of_day(self._day, self.batch_size)
 
         if self._config.random_initial_distribution is not None:
@@ -300,6 +331,11 @@ class BaseTradingEnv(EnvBase):
             shape=self.batch_size + (1,),
             device=self.device,
         )
+
+    @property
+    def num_ticker_subsets(self) -> int:
+        """Number of fixed ticker subsets; one rollout each covers them all."""
+        return 1 if self._resample_tickers else len(self._ticker_subsets)
 
     @property
     def _tickers(self) -> np.ndarray:
