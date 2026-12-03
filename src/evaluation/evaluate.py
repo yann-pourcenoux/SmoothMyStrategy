@@ -90,7 +90,7 @@ def evaluate(
     policy: Callable | torch.nn.Module,
     config: EvaluationConfigSchema,
 ) -> tuple[dict[str, float], pd.DataFrame]:
-    """Run an evaluation rollout, log metrics and save data for analysis.
+    """Roll out once per fixed ticker subset of the env and average the metrics.
 
     Args:
         eval_env (EnvBase): Environment to evaluate.
@@ -98,17 +98,26 @@ def evaluate(
         config (EvaluationConfigSchema): Evaluation configuration.
 
     Returns:
-        tuple[Dict[str, float], pd.DataFrame]: Metrics to log and the evaluation DataFrame.
+        tuple[Dict[str, float], pd.DataFrame]: Mean metrics over the subsets, plus the
+            interquartile mean of the excess return, and the first subset's DataFrame.
     """
     eval_start = time.time()
-    eval_rollout = rollout(eval_env, policy, config)
-    eval_time = time.time() - eval_start
+    subset_metrics, eval_dfs = [], []
+    for _ in range(eval_env.num_ticker_subsets):
+        eval_rollout = rollout(eval_env, policy, config)
+        # Process now: the env's tickers change at the next reset
+        eval_df = eval_env.process_rollout(eval_rollout)
+        eval_df["daily_returns"] = compute_daily_returns(eval_df)
+        subset_metrics.append(compute_rl_eval_metrics(eval_rollout) | compute_eval_metrics(eval_df))
+        eval_dfs.append(eval_df)
 
-    eval_df = eval_env.process_rollout(eval_rollout)
-    eval_df["daily_returns"] = compute_daily_returns(eval_df)
+    metrics = pd.DataFrame(subset_metrics)
+    metrics_to_log = metrics.mean().to_dict()
+    excess = metrics["eval/excess_log_return_ann"].sort_values()
+    quarter = len(excess) // 4
+    metrics_to_log["eval/excess_log_return_ann_iqm"] = excess.iloc[
+        quarter : len(excess) - quarter
+    ].mean()
+    metrics_to_log["timer/eval/time"] = time.time() - eval_start
 
-    metrics_to_log = {"timer/eval/time": eval_time}
-    metrics_to_log.update(compute_rl_eval_metrics(eval_rollout))
-    metrics_to_log.update(compute_eval_metrics(eval_df))
-
-    return metrics_to_log, eval_df
+    return metrics_to_log, eval_dfs[0]

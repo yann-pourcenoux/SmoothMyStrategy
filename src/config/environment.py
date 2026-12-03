@@ -26,7 +26,10 @@ class EnvironmentConfigSchema:
         transaction_cost_bps: Cost of a trade in basis points of the traded value,
             paid from cash on buys and sells. The reward benchmark pays none.
         num_tickers_per_episode: Number of tickers an episode trades, drawn from the
-            training pool. The pool must hold at least this many tickers.
+            training pool. The pool must hold at least this many tickers. Evaluation
+            uses min(this, pool size).
+        num_ticker_subsets: Evaluation only: number of fixed ticker subsets, the same in
+            every run, each evaluated once.
     """
 
     _target_: str = "environment.utils.create_env"
@@ -38,4 +41,5 @@ class EnvironmentConfigSchema:
     start_date: str | None = None
     end_date: str | None = None
     num_tickers_per_episode: int = 10
+    num_ticker_subsets: int = 16
     transaction_cost_bps: float = 10.0
