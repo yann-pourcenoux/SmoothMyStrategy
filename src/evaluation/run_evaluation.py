@@ -23,6 +23,7 @@ from config.quant import QuantPolicyConfigSchema
 from config.rl import RLPolicyConfigSchema
 from config.run import EvaluationRunConfigSchema
 from environment.utils import apply_transforms, load_observation_norm
+from quant.baselines import evaluate_baselines
 from quant.buy_random_distribution import BuyRandomDistributionPolicy
 
 
@@ -108,8 +109,9 @@ def run_testing(
 
     analysis.log_report(eval_df["daily_returns"], output_path=run.dir)
 
-    # Log the metrics
+    # Log the metrics, with the baselines on the same split to read them against
     wandb.log(metrics_to_log)
+    run.summary.update(evaluate_baselines(config.evaluation, config.run_parameters.seed, device))
 
     wandb.finish()
     return eval_df

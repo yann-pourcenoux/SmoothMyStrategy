@@ -19,6 +19,7 @@ class FeatureGenerator:
     FEATURE_PATTERNS = {
         r"^log_return_(\d+)$": ("log_return", ["shift"]),
         r"^return_(\d+)$": ("return", ["shift"]),
+        r"^volatility_(\d+)$": ("volatility", ["shift"]),
         # Add more patterns as needed
     }
 
@@ -27,6 +28,7 @@ class FeatureGenerator:
         self.feature_functions: dict[str, Callable] = {
             "log_return": self._generate_log_return,
             "return": self._generate_return,
+            "volatility": self._generate_volatility,
             # Add more feature functions as needed
         }
 
@@ -80,6 +82,18 @@ class FeatureGenerator:
         """
         prices = data["adj_close"]
         return (prices / prices.shift(shift)) - 1
+
+    def _generate_volatility(self, data: pd.DataFrame, shift: int) -> pd.Series:
+        """Generate the rolling standard deviation of daily log returns.
+
+        Args:
+            data: DataFrame containing price data
+            shift: Number of daily returns in the window
+
+        Returns:
+            Series containing the daily volatility (not annualised)
+        """
+        return self._generate_log_return(data, 1).rolling(shift).std()
 
     def generate_features(self, data: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
         """Generate all specified features from the input data.
