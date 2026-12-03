@@ -4,6 +4,7 @@ import unittest
 
 import numpy as np
 import torch
+from torchrl.envs.utils import step_mdp
 
 from environment.signal_action import SignalActionEnv
 from environment.test.utils import BaseTestEnvironment, create_env
@@ -22,8 +23,8 @@ class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
         env = create_env(self.environment_class, batch_size=batch_size, tickers=["SXR8.DE"])
 
         tensordict = env.reset()
-        # Invest 10% of the portfolio value
-        action = torch.full((batch_size, 1), 0.1, dtype=torch.float32, device=env.device)
+        # Sell 10% of the portfolio value: the env starts fully invested, without cash
+        action = torch.full((batch_size, 1), -0.1, dtype=torch.float32, device=env.device)
         tensordict["action"] = action
 
         price_day_0 = env.states_per_day[0]["adj_close"]
@@ -33,7 +34,7 @@ class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
             num_shares_owned_day_0 * price_day_0, dim=-1, keepdim=True
         )
         num_shares_action = action * value_day_0 / price_day_0
-        assert torch.all(cash_day_0 > num_shares_action * price_day_0)
+        assert torch.all(num_shares_owned_day_0 > -num_shares_action)
 
         cash_day_1 = cash_day_0 - price_day_0 * num_shares_action
         num_shares_owned_day_1 = num_shares_owned_day_0 + num_shares_action
@@ -59,34 +60,39 @@ class TestTradingEnv(BaseTestEnvironment, unittest.TestCase):
         )
 
         tensordict = env.reset()
-        price_day_0 = env.states_per_day[0]["adj_close"]
-        assert not torch.allclose(price_day_0[..., 0], price_day_0[..., 1])
+        assert not torch.allclose(tensordict["adj_close"][..., 0], tensordict["adj_close"][..., 1])
 
-        for action_value in (0.1, -0.01):
-            tensordict = env.reset()
-            num_shares_owned_day_0 = tensordict["num_shares_owned"]
+        # Sell first: the env starts fully invested, so buying needs the cash it frees
+        for action_value in (-0.1, 0.01):
+            price = tensordict["adj_close"]
+            num_shares_owned = tensordict["num_shares_owned"]
             tensordict["action"] = torch.full(
                 (batch_size, 2), action_value, dtype=torch.float32, device=env.device
             )
             tensordict = env.step(tensordict)
 
-            eur_traded = (
-                tensordict["next"]["num_shares_owned"] - num_shares_owned_day_0
-            ) * price_day_0
+            eur_traded = (tensordict["next"]["num_shares_owned"] - num_shares_owned) * price
             torch.testing.assert_close(eur_traded[..., 0], eur_traded[..., 1])
             assert torch.all(torch.sign(eur_traded) == action_value / abs(action_value))
+            tensordict = step_mdp(tensordict)
 
     def test_reset_uniform_distribution_is_fractional(self):
-        """Test that the uniform reset splits the cash evenly over tickers and cash."""
+        """Test that the uniform reset splits the cash evenly over the tickers, none in
+        cash."""
         tickers = ["SXR8.DE", "EUNK.DE", "IS3N.DE"]
         cash = 10_000.0
         env = create_env(self.environment_class, batch_size=1, tickers=tickers, cash=cash)
 
         tensordict = env.reset()
 
-        expected = torch.full((1, len(tickers) + 1), cash / (len(tickers) + 1))
+        expected = torch.tensor([[cash / len(tickers)] * len(tickers) + [0.0]])
         holdings = tensordict["num_shares_owned"] * tensordict["adj_close"]
         torch.testing.assert_close(torch.cat([holdings, tensordict["cash"]], dim=-1), expected)
+
+        # Holding equal weight is the reward benchmark on the first step
+        tensordict["action"] = torch.zeros((1, len(tickers)), device=env.device)
+        reward = env.step(tensordict)["next", "reward"]
+        torch.testing.assert_close(reward, torch.zeros_like(reward), atol=1e-6, rtol=0)
 
     def test_deposits_and_time_weighted_returns_match_reward(self):
         """Test that the daily TWR of the rollout matches the env reward plus benchmark.

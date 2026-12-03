@@ -27,6 +27,9 @@ class BaseTradingEnv(EnvBase):
     """
 
     batch_locked: bool = False
+    # With an even initial split, start fully invested in equal weight, the reward
+    # benchmark, so a policy that never trades scores about 0. False keeps a cash share.
+    start_invested: bool = True
 
     def __init__(
         self,
@@ -217,24 +220,23 @@ class BaseTradingEnv(EnvBase):
             self._ticker_indices = torch.sort(draw).values
         out = self._get_state_of_day(self._day, self.batch_size)
 
-        # +1 comes form the cash
-        distribution_args = {
-            "size": self.batch_size + (self._num_tickers + 1,),
-            "dtype": torch.float32,
-            "device": self.device,
-        }
         if self._config.random_initial_distribution is not None:
+            # Random split over the ETFs and cash (+1), then keep the ETF shares
             distribution = (
-                torch.rand(**distribution_args, generator=self.rng)
+                torch.rand(
+                    self.batch_size + (self._num_tickers + 1,),
+                    device=self.device,
+                    generator=self.rng,
+                )
                 * self._config.random_initial_distribution
             )
-            distribution = torch.softmax(distribution, dim=-1)
+            distribution = torch.softmax(distribution, dim=-1)[..., :-1]
         else:
-            distribution = torch.ones(**distribution_args)
-            distribution = distribution / torch.sum(distribution, dim=-1, keepdim=True)
-
-        # Take only the distribution of shares
-        distribution = distribution[..., :-1]
+            # Even split over the ETFs, plus cash unless the env starts fully invested
+            num_slots = self._num_tickers + (0 if self.start_invested else 1)
+            distribution = torch.full(
+                self.batch_size + (self._num_tickers,), 1 / num_slots, device=self.device
+            )
         # Compute the number of shares
         num_shares_owned = distribution * float(self._config.cash) / out["adj_close"]
         # Update the cash amount

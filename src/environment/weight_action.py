@@ -18,6 +18,8 @@ class WeightActionEnv(BaseTradingEnv):
     """
 
     batch_locked: bool = False
+    # Buy-only: allocating cash is the agent's job, so start with a cash share
+    start_invested: bool = False
 
     def _convert_actions(self, tensordict: TensorDict) -> Tensor:
         """Convert portfolio weights to number of shares to buy.
