@@ -61,7 +61,7 @@ class TestPipeline(unittest.TestCase):
             )
 
         def train_weights() -> list[torch.Tensor]:
-            run_config = omegaconf.OmegaConf.to_object(config)
+            run_config: TrainingConfigRunSchema = omegaconf.OmegaConf.to_object(config)
             model = run_training.run_training(run_config)
             return [p.detach().clone() for p in model[:2].parameters()]
 
