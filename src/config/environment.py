@@ -14,11 +14,13 @@ class EnvironmentConfigSchema:
             "environment.weight_action.WeightActionEnv" is the DCA env (spends a
             fraction of available cash per ETF each step, buy-only by design).
         batch_size: Number of parallel environments, or None for unbatched.
-        cash: Initial capital, split across the ETFs and cash at reset.
+        cash: Initial capital, split across the ETFs (and cash, see
+            random_initial_distribution) at reset.
         monthly_cash: Monthly deposit, added to cash at the start of each month.
             Applies to every env; set it to model dollar-cost averaging.
-        random_initial_distribution: Scale of the random initial split of cash. None
-            splits it evenly.
+        random_initial_distribution: Scale of the random initial split of the capital
+            over the ETFs and cash. None splits it evenly over the ETFs only, fully
+            invested; the DCA env keeps an equal cash share (start_invested).
         start_date: First date of the episode.
         end_date: Last date of the episode.
         num_tickers_per_episode: Number of tickers an episode trades, drawn from the
