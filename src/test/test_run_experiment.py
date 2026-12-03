@@ -60,7 +60,7 @@ class TestPipeline(unittest.TestCase):
                 config_name="rl_train", overrides=["training.parameters.num_epochs=1"]
             )
 
-        def train_weights() -> list[torch.Tensor]:
+        def train_weights():
             run_config: TrainingConfigRunSchema = omegaconf.OmegaConf.to_object(config)
             model = run_training.run_training(run_config)
             return [p.detach().clone() for p in model[:2].parameters()]
