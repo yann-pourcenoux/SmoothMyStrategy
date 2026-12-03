@@ -89,3 +89,27 @@ def compute_time_weighted_return(
         twr = (1 + twr) ** (periods_per_year / num_periods) - 1
 
     return twr
+
+
+def compute_turnover(rollout: pd.DataFrame, periods_per_year: int = 252) -> float:
+    """Compute the annualised turnover: value traded over portfolio value, per year.
+
+    The trade on day t is the change in shares to day t + 1, valued at day t's price.
+    Transaction costs paid equal turnover times the cost rate.
+
+    Args:
+        rollout (pandas.DataFrame): DataFrame produced by BaseTradingEnv.process_rollout.
+        periods_per_year (int): Number of rollout rows in one year.
+
+    Returns:
+        float: Annualised turnover; 1.0 means trading the whole portfolio once a year.
+    """
+    tickers = [col.replace("close_", "") for col in rollout.columns if col.startswith("close_")]
+    traded = pd.Series(0.0, index=rollout.index)
+    for ticker in tickers:
+        shares = rollout[f"num_shares_owned_{ticker}"]
+        traded += (shares.shift(-1) - shares).abs() * rollout[f"close_{ticker}"]
+    daily_turnover = (traded / compute_portfolio_value(rollout)).iloc[:-1]
+    if daily_turnover.empty:
+        return 0.0
+    return float(daily_turnover.mean() * periods_per_year)

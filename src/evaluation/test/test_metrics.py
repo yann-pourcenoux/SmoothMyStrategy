@@ -14,6 +14,7 @@ from evaluation.metrics import (
     compute_daily_returns,
     compute_portfolio_value,
     compute_time_weighted_return,
+    compute_turnover,
 )
 
 
@@ -605,3 +606,30 @@ class TestEdgeCases:
         # Check that result has same DatetimeIndex
         assert isinstance(result.index, pd.DatetimeIndex)
         tm.assert_index_equal(result.index, rollout.index)
+
+
+class TestComputeTurnover:
+    def test_one_full_trade(self):
+        """Buying the whole portfolio once over two trading days.
+
+        Day 0 trades 100% of the portfolio value, day 1 trades nothing, so the mean
+        daily turnover is 0.5, which annualises to 0.5 * 252.
+        """
+        dates = pd.date_range(start="2023-01-01", periods=3, freq="D")
+        rollout = pd.DataFrame(
+            {
+                "cash": [100.0, 0.0, 0.0],
+                "close_AAPL": [10.0, 10.0, 10.0],
+                "num_shares_owned_AAPL": [0.0, 10.0, 10.0],
+            },
+            index=dates,
+        )
+        assert compute_turnover(rollout) == pytest.approx(0.5 * 252)
+
+    def test_single_row(self):
+        """A single row has no trade to measure."""
+        rollout = pd.DataFrame(
+            {"cash": [100.0], "close_AAPL": [10.0], "num_shares_owned_AAPL": [0.0]},
+            index=pd.date_range(start="2023-01-01", periods=1, freq="D"),
+        )
+        assert compute_turnover(rollout) == 0.0

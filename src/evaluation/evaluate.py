@@ -14,7 +14,7 @@ from torchrl.modules import ProbabilisticActor
 
 from config.evaluation import EvaluationConfigSchema
 from environment.base import BaseTradingEnv
-from evaluation.metrics import compute_daily_returns
+from evaluation.metrics import compute_daily_returns, compute_turnover
 
 
 def rollout(
@@ -63,15 +63,23 @@ def compute_rl_eval_metrics(eval_rollout: TensorDict) -> dict[str, float]:
         "eval/reward": episode_rewards,
         "eval/episode_length": episode_length,
         "eval/average_reward_per_step": episode_rewards / episode_length,
+        # The metric to decide on: annualised log return in excess of equal weight
+        "eval/excess_log_return_ann": episode_rewards / episode_length * 252,
     }
     return metrics_to_log
 
 
 def compute_eval_metrics(df: pd.DataFrame) -> dict[str, float]:
-    """Analyse the performance from a csv and plot."""
+    """Compute the portfolio metrics of an evaluation rollout.
+
+    Sharpe ignores how much is invested (cash raises it), so decide on
+    eval/excess_log_return_ann and read these alongside.
+    """
     daily_returns = df["daily_returns"]
     metrics_to_log = {
         "eval/sharpe_ratio": qs.stats.sharpe(daily_returns),
+        "eval/max_drawdown": qs.stats.max_drawdown(daily_returns),
+        "eval/turnover": compute_turnover(df),
     }
 
     return metrics_to_log
