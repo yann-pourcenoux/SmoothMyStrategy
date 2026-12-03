@@ -41,7 +41,7 @@ def test_feature_parsing() -> None:
         generator._parse_feature("invalid_feature_name")
 
 
-@pytest.mark.parametrize("feature_name", ["log_return_0", "return_0"])
+@pytest.mark.parametrize("feature_name", ["log_return_0", "return_0", "volatility_0"])
 def test_zero_shift_rejected(feature_name: str) -> None:
     """Test that a shift of 0 (a constant feature) is rejected."""
     generator = FeatureGenerator()
@@ -96,3 +96,13 @@ def test_missing_price_column() -> None:
     data.rename(columns={"adj_close": "wrong_column"}, inplace=True)
     with pytest.raises(KeyError):
         generator.generate_features(data, ["log_return_1"])
+
+
+def test_volatility() -> None:
+    """Volatility is the rolling std of daily log returns of adj_close."""
+    data = _create_test_data()
+    features = FeatureGenerator().generate_features(data, ["volatility_3"])
+    log_returns = np.log(data["adj_close"] / data["adj_close"].shift(1))
+    expected = log_returns.rolling(3).std()
+    np.testing.assert_allclose(features["volatility_3"].values, expected.values)
+    assert features["volatility_3"].isna().sum() == 3  # One for the return, two for the window

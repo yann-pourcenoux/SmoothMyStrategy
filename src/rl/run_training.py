@@ -22,6 +22,7 @@ import rl.train as train
 import rl.utils as utils
 from config.run import TrainingConfigRunSchema
 from environment.utils import apply_transforms, get_observation_norm, load_observation_norm
+from quant.baselines import evaluate_baselines
 
 
 @hydra.main(version_base=None, config_path="../cfg", config_name="rl_experiment")
@@ -81,6 +82,8 @@ def run_training(config: TrainingConfigRunSchema):
             device=device,
         ),
     )
+    # Baselines on the same eval split, to read the RL metrics against
+    run.summary.update(evaluate_baselines(config.evaluation, config.run_parameters.seed, device))
 
     # Create agent
     model, exploration_policy = agents.make_sac_agent(
