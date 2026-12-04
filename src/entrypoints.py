@@ -3,6 +3,7 @@
 import os
 
 from data.download import main as run_download_main
+from evaluation.compare import main as compare_configs
 from evaluation.run_evaluation import main as run_evaluation
 from rl.run_training import main as run_training
 
@@ -35,6 +36,7 @@ def run_download():
 
 
 __all__ = [
+    "compare_configs",
     "format",
     "run_evaluation",
     "run_training",

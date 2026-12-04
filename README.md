@@ -95,6 +95,17 @@ To train a model, run:
 run_training.py --config-name=xxx
 ```
 
+## Compare two configs
+
+To check whether a change helps, run both configs over the same seeds and compare the paired differences:
+
+```shell
+uv run compare_configs --config-name train_single_ticker --seeds 5 \
+    --a training.optimizer.actor_lr=1e-2 --b training.optimizer.actor_lr=3e-4
+```
+
+It runs the trainings in parallel (2 torch threads each), reads the last-epoch `eval/excess_log_return_ann` (`--metric` to change it), and prints the IQM per arm, the mean difference B − A with a bootstrap 95% CI, and the share of seeds where B wins. Trust a gain only when the CI is above 0; use 5 seeds to screen and 10 to confirm.
+
 ## Test a model
 
 To test a model, run:
