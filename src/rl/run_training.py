@@ -1,6 +1,8 @@
 """Module to run a training."""
 
+import json
 import math
+import os
 from typing import Any, cast
 
 import hydra
@@ -175,8 +177,10 @@ def run_training(config: TrainingConfigRunSchema):
             )[0]
         )
 
-        # Log the metrics
+        # Log the metrics, also to a local file that compare_configs reads
         wandb.log(metrics_to_log, step=epoch)
+        with open(os.path.join(run.dir, "metrics.jsonl"), "a") as file:
+            file.write(json.dumps({"epoch": epoch, **metrics_to_log}, default=float) + "\n")
 
     collector.shutdown()
 
