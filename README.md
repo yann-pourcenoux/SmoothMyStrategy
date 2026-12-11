@@ -111,7 +111,7 @@ To train the default experiment, run:
 uv run run_training
 ```
 
-It uses `src/cfg/train_multi_etf.yaml`: training on the train pool (24 ETFs) over the whole train split, 5 ETFs drawn per episode; evaluation on the validation pool (36 ETFs) over the whole validation split, on 16 fixed subsets of 10 ETFs. Pick another config with `--config-name`, e.g. `train_single_ticker` (one ETF, 2016-07-01 to 2018-06-30).
+It uses `src/cfg/train_multi_etf.yaml`: training on the train pool (45 ETFs) in two-year episodes (504 days) starting at random days of the train split, 5 ETFs drawn per episode among those with prices over the episode; evaluation on the validation pool (22 ETFs) over the whole validation split, on 16 fixed subsets of 10 ETFs. Pick another config with `--config-name`, e.g. `train_single_ticker` (one ETF, 2016-07-01 to 2018-06-30).
 
 ## Compare two configs
 

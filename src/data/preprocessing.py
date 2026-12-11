@@ -57,7 +57,7 @@ def _add_technical_indicators(
 
 
 def _add_date_features(dataframe: pd.DataFrame) -> pd.DataFrame:
-    """Generate the date features.
+    """Generate the date features, the same for every ticker on a date.
 
     Args:
         data: DataFrame containing price data
@@ -65,14 +65,18 @@ def _add_date_features(dataframe: pd.DataFrame) -> pd.DataFrame:
     Returns:
         DataFrame containing the date features
     """
-    month = dataframe["date"].dt.month
-    dataframe["is_first_day_of_month"] = month != month.shift(1)
+    dates = pd.Series(dataframe["date"].unique()).sort_values()
+    first_days = dates[dates.dt.month != dates.dt.month.shift(1)]
+    dataframe["is_first_day_of_month"] = dataframe["date"].isin(first_days)
 
     return dataframe
 
 
 def merge_dataframes(dataframe_iterator: Iterable[pd.DataFrame]) -> pd.DataFrame:
-    """Merge dataframes.
+    """Merge dataframes onto the full date x ticker grid, sorted by date then ticker.
+
+    A ticker has NaN rows on the dates it has no prices or features: before its
+    listing or its feature warm-up.
 
     Args:
         dataframe_iterator (Iterable[pd.DataFrame]): Iterable of pd.DataFrame.
@@ -80,7 +84,12 @@ def merge_dataframes(dataframe_iterator: Iterable[pd.DataFrame]) -> pd.DataFrame
     Returns:
         pd.DataFrame: Merged dataframe.
     """
-    return pd.concat(dataframe_iterator, ignore_index=True)
+    dataframe = pd.concat(dataframe_iterator, ignore_index=True)
+    grid = pd.MultiIndex.from_product(
+        [sorted(dataframe["date"].unique()), sorted(dataframe["ticker"].unique())],
+        names=["date", "ticker"],
+    )
+    return dataframe.set_index(["date", "ticker"]).reindex(grid).reset_index()
 
 
 def select_time_range(dataframe: pd.DataFrame, start: str | None, end: str | None) -> pd.DataFrame:
@@ -106,23 +115,16 @@ def select_time_range(dataframe: pd.DataFrame, start: str | None, end: str | Non
 def clean_data(dataframe: pd.DataFrame) -> pd.DataFrame:
     """Clean the data.
 
+    Tickers keep their NaN rows on dates without prices; the environment decides
+    whether it can trade them.
+
     Args:
         dataframe (pd.DataFrame): Dataframe to clean.
 
     Returns:
-        pd.DataFrame: Cleaned dataframe.
+        pd.DataFrame: Cleaned dataframe, indexed by day number.
     """
     df = dataframe.copy()
     df.sort_values(["date", "ticker"], ignore_index=True, inplace=True)
     df.index = df.date.factorize()[0]
-    merged_closes = df.pivot_table(index="date", columns="ticker", values="close")
-    merged_closes = merged_closes.dropna(axis=1)
-    tics = merged_closes.columns
-
-    # Fix this by not dropping but filling the NaNs value
-    # which are probably linked to not having old enough data
-    assert set(tics) == set(df.ticker.unique()), "Some tickers have missing values."
-
-    df = df[df.ticker.isin(tics)]
-
     return df

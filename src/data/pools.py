@@ -19,19 +19,29 @@ from data.universe import load_universe
 SEED = 0
 TRAIN_FRACTION = 0.6
 # Days of prices needed before a split starts to compute the features: the baselines'
-# log_return_252 and the planned 12-month segment returns. The env rejects a ticker
-# without features on every date.
+# log_return_252 and the planned 12-month segment returns.
 WARMUP_ROWS = 252
+# episode_length of the training env in src/cfg/train_multi_etf.yaml
+EPISODE_LENGTH = 504
 
 
 def covering(prices: pd.DataFrame, split: str) -> set[str]:
-    """Return the tickers with prices over the whole split and WARMUP_ROWS days before.
+    """Return the tickers whose prices cover the split's episodes.
+
+    Training episodes are windows of EPISODE_LENGTH steps, so a ticker covers train with
+    WARMUP_ROWS + EPISODE_LENGTH + 1 days of prices inside the split. Evaluation
+    episodes span the whole split, so a ticker covers validation or test with prices
+    over the whole split and WARMUP_ROWS days before.
 
     Args:
         prices (pd.DataFrame): Long format with columns `date` and `ticker`.
         split (str): Name of a split in SPLITS.
     """
     first, last = SPLITS[split]
+    if split == "train":
+        inside = prices[(prices["date"] >= first) & (prices["date"] <= last)]
+        rows = inside.groupby("ticker").size()
+        return set(rows[rows > WARMUP_ROWS + EPISODE_LENGTH].index)
     before = prices[prices["date"] < first].groupby("ticker").size()
     tickers = set(before[before >= WARMUP_ROWS].index)
     if last is not None:

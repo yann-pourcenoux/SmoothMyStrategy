@@ -28,6 +28,10 @@ class EnvironmentConfigSchema:
         num_tickers_per_episode: Number of tickers an episode trades, drawn from the
             training pool. The pool must hold at least this many tickers. Evaluation
             uses min(this, pool size).
+        episode_length: Training only: steps per episode, in a window of the period
+            starting at a random day, trading tickers with prices over that whole window.
+            None runs episodes over the whole period, whose tickers must have prices
+            on every date.
         num_ticker_subsets: Evaluation only: number of fixed ticker subsets, the same in
             every run, each evaluated once.
     """
@@ -42,5 +46,6 @@ class EnvironmentConfigSchema:
     end_date: str | None = None
     num_tickers_per_episode: int = 10
     num_ticker_subsets: int = 16
+    episode_length: int | None = None
     # Free trades while a first baseline is established; set e.g. 10 for realistic runs
     transaction_cost_bps: float = 0.0

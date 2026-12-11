@@ -6,6 +6,7 @@ import hydra
 import omegaconf
 
 import config.run  # noqa: F401  # registers the structured configs
+from data.pools import EPISODE_LENGTH
 
 TEST_PERIOD = [
     "evaluation.environment.start_date=2022-06-01",
@@ -30,8 +31,9 @@ class TestTrainEvalSplit(unittest.TestCase):
 
     def test_default_experiment_loads(self):
         config = load_training_config([], "train_multi_etf", "../cfg")
-        self.assertEqual(len(config.training.loading.tickers), 24)
-        self.assertEqual(len(config.evaluation.loading.tickers), 36)
+        self.assertEqual(len(config.training.loading.tickers), 45)
+        self.assertEqual(len(config.evaluation.loading.tickers), 22)
+        self.assertEqual(config.training.environment.episode_length, EPISODE_LENGTH)
 
     def test_eval_ticker_in_training_pool(self):
         with self.assertRaisesRegex(Exception, r"training pool: \['SXR8.DE'\]"):

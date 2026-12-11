@@ -8,24 +8,24 @@ Each ETF also has a `cluster` id: ETFs whose daily log returns correlate above 0
 
 ## Pools
 
-Each ETF has a `pool`: `train`, `validation` or `test`, the time split whose ETFs it is (splits: README, *Data splits*). Whole clusters go to one pool, and a cluster is only eligible for a pool when all its ETFs have prices over that split plus 252 trading days before it, the lookback of the baselines' 12-month return and of the planned 12-month features. Per group (the group of the cluster's first ETF), shuffled with a fixed seed, train takes up to 60% of the clusters among the eligible ones, validation half of the rest, test the remainder: 60/20/20 when every cluster is eligible. Only ETFs listed before 2009 can train, so train is smaller than 60%. Recompute with `uv run python -m data.pools` after recomputing the clusters.
+Each ETF has a `pool`: `train`, `validation` or `test`, the time split whose ETFs it is (splits: README, *Data splits*). Whole clusters go to one pool, and a cluster is only eligible for a pool when all its ETFs cover that split. Training episodes are 504-day windows of the train split (`episode_length`), so an ETF covers train with 252 + 504 + 1 days of prices inside it; an ETF covers validation or test with prices over the whole split plus 252 trading days before it, since evaluation episodes span the whole split. 252 days is the lookback of the baselines' 12-month return and of the planned 12-month features. Per group (the group of the cluster's first ETF), shuffled with a fixed seed, train takes up to 60% of the clusters among the eligible ones, validation half of the rest, test the remainder: 60/20/20 when every cluster is eligible. Only ETFs listed before mid-2015 can train, so no world sector ETF does. Recompute with `uv run python -m data.pools` after recomputing the clusters.
 
 | Group | train | validation | test |
 |-------|------:|-----------:|-----:|
-| Americas | 1 | 1 | 3 |
-| Asia-Pacific | 5 | 3 | 3 |
-| Bonds | 3 | 6 | 5 |
-| Broad equity | 0 | 2 | 4 |
+| Americas | 2 | 1 | 2 |
+| Asia-Pacific | 7 | 2 | 2 |
+| Bonds | 8 | 3 | 3 |
+| Broad equity | 1 | 1 | 4 |
 | Commodities | 1 | 1 | 0 |
-| Europe | 3 | 7 | 5 |
+| Europe | 9 | 3 | 3 |
 | Europe sectors | 6 | 2 | 2 |
-| Factors | 0 | 2 | 6 |
+| Factors | 2 | 1 | 5 |
 | Middle East, Africa, frontier | 2 | 1 | 1 |
-| Themes | 3 | 4 | 4 |
-| US sectors | 0 | 1 | 3 |
+| Themes | 6 | 1 | 4 |
+| US sectors | 1 | 0 | 3 |
 | World sectors | 0 | 6 | 4 |
-| **ETFs** | **24** | **36** | **40** |
-| **Clusters** | **23** | **34** | **31** |
+| **ETFs** | **45** | **22** | **33** |
+| **Clusters** | **43** | **21** | **24** |
 
 ## Selection rules
 

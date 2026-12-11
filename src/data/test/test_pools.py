@@ -7,7 +7,7 @@ import unittest
 import pandas as pd
 
 from data.download import store_path
-from data.pools import SPLITS, assign_pools, covering
+from data.pools import EPISODE_LENGTH, SPLITS, WARMUP_ROWS, assign_pools, covering
 from data.universe import load_universe
 
 
@@ -34,13 +34,23 @@ class TestAssignPools(unittest.TestCase):
     def test_late_listing_never_trains(self):
         etfs = [
             {"ticker": f"T{i}", "group": "G", "cluster": i // 2, "first": first}
-            for i, first in enumerate(["2008-01-01"] * 10 + ["2009-01-01", "2012-01-01"] * 5)
+            for i, first in enumerate(["2012-01-01"] * 10 + ["2012-01-01", "2017-01-01"] * 5)
         ]
         prices = prices_from({etf["ticker"]: etf["first"] for etf in etfs})
         pools = assign_pools(etfs, prices)
         self.check_rules(etfs, prices, pools)
         # Clusters 0-4 are the only ones eligible for train: 60% of 10 caps at 5
         self.assertEqual({pools[f"T{i}"] for i in range(10)}, {"train"})
+
+    def test_train_needs_warmup_and_one_episode(self):
+        """Train needs WARMUP_ROWS + EPISODE_LENGTH + 1 days of prices in the split;
+        validation needs the whole split and WARMUP_ROWS days before."""
+        days = pd.bdate_range(end=SPLITS["train"][1], periods=WARMUP_ROWS + EPISODE_LENGTH + 1)
+        prices = prices_from({"ENOUGH": str(days[0].date()), "SHORT": str(days[1].date())})
+        self.assertEqual(covering(prices, "train"), {"ENOUGH"})
+        self.assertEqual(covering(prices, "validation"), {"ENOUGH", "SHORT"})
+        late = prices_from({"LATE": str(pd.bdate_range(end="2018-09-30", periods=WARMUP_ROWS)[1])})
+        self.assertEqual(covering(late, "validation"), set())
 
     def test_stored_pools_on_real_universe(self):
         etfs = load_universe("etfs_eur")["etfs"]
