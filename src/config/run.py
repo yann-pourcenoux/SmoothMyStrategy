@@ -17,6 +17,7 @@ from config.environment import EnvironmentConfigSchema
 from config.evaluation import EvaluationConfigSchema
 from config.quant import QuantAgentConfigSchema, QuantPolicyConfigSchema
 from config.rl import RLAgentConfigSchema, RLPolicyConfigSchema, RLTrainingConfigSchema
+from data.universe import universe_clusters
 
 # Time splits as (first, last) dates; None means up to the latest price. The gaps
 # between them are the embargo. Only a final run (run_parameters.final_test) uses test.
@@ -80,7 +81,8 @@ class BaseTrainingRunConfigSchema:
 
     @pydantic.model_validator(mode="after")
     def check_train_eval_split(self) -> "BaseTrainingRunConfigSchema":
-        """Reject eval tickers or dates seen in training, or a too small pool."""
+        """Reject eval tickers, clusters or dates seen in training, or a too small
+        pool."""
         pool = self.training.loading.tickers
         num_tickers = self.training.environment.num_tickers_per_episode
         if len(pool) < num_tickers:
@@ -91,6 +93,21 @@ class BaseTrainingRunConfigSchema:
         overlap = sorted(set(pool) & set(self.evaluation.loading.tickers))
         if overlap:
             raise ValueError(f"Evaluation tickers are in the training pool: {overlap}")
+        train_clusters = universe_clusters(self.training.loading.universe)
+        eval_clusters = universe_clusters(self.evaluation.loading.universe)
+        shared = {
+            cluster: (
+                [t for t in pool if train_clusters[t] == cluster],
+                [t for t in self.evaluation.loading.tickers if eval_clusters[t] == cluster],
+            )
+            for cluster in sorted({train_clusters[t] for t in pool})
+            if cluster in {eval_clusters[t] for t in self.evaluation.loading.tickers}
+        }
+        if shared:
+            raise ValueError(
+                "Correlation clusters on both the training and evaluation sides "
+                f"(cluster: (training tickers, evaluation tickers)): {shared}"
+            )
         check_in_split("Training", self.training.environment, "train")
         eval_split = "test" if self.run_parameters.final_test else "validation"
         check_in_split("Evaluation", self.evaluation.environment, eval_split)

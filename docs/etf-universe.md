@@ -2,6 +2,10 @@
 
 The project trades a fixed universe of 100 ETFs, listed with their name, ISIN and group in `src/data/universes/etfs_eur.yaml`.
 
+## Correlation clusters
+
+Each ETF also has a `cluster` id: ETFs whose daily log returns correlate above 0.95 share a cluster (single linkage, so a cluster can chain). Training configs may not put a cluster on both the training and the evaluation side. The correlation uses the training period 2010-01-01 to 2018-06-30; pairs with less than a year of common returns there use their full history up to 2021-12-31. Recompute with `uv run python -m data.clusters` after changing the universe or the price store.
+
 ## Selection rules
 
 - Buyable on Avanza and traded in EUR. All 100 trade on Xetra, so the yfinance ticker is the Xetra symbol plus `.DE`.

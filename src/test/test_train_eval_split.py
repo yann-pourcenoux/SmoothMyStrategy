@@ -51,6 +51,10 @@ class TestTrainEvalSplit(unittest.TestCase):
             load_training_config(TEST_PERIOD, "rl_eval")
         load_training_config(TEST_PERIOD + ["run_parameters.final_test=true"], "rl_eval")
 
+    def test_eval_ticker_in_training_cluster(self):
+        with self.assertRaisesRegex(Exception, r"\{0: \(\['SXR8.DE'\], \['EUNL.DE'\]\)\}"):
+            load_training_config(["evaluation.loading.tickers=[EUNL.DE,EXS1.DE]"])
+
     def test_pool_smaller_than_episode(self):
         with self.assertRaisesRegex(Exception, "fewer than num_tickers_per_episode=3"):
             load_training_config(["training.environment.num_tickers_per_episode=3"])
