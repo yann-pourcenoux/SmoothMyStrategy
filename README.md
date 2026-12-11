@@ -101,13 +101,17 @@ Every run uses fixed time splits (`SPLITS` in `src/config/run.py`), with a gap o
 
 Config validation rejects a period outside its split. Tune on validation; keep test untouched until the final run, then set `run_parameters.final_test=true` to evaluate on test.
 
+Each split also has its own ETF pool (`pool` field in `src/data/universes/etfs_eur.yaml`): whole correlation clusters go to one pool, so no near-duplicate ETF crosses splits. A config lists a pool's tickers with `${universe_pool:etfs_eur,train}`. See [docs/etf-universe.md](docs/etf-universe.md#pools).
+
 ## Train a model
 
-To train a model, run:
+To train the default experiment, run:
 
 ```shell
-run_training.py --config-name=xxx
+uv run run_training
 ```
+
+It uses `src/cfg/train_multi_etf.yaml`: training on the train pool (24 ETFs) over the whole train split, 5 ETFs drawn per episode; evaluation on the validation pool (36 ETFs) over the whole validation split, on 16 fixed subsets of 10 ETFs. Pick another config with `--config-name`, e.g. `train_single_ticker` (one ETF, 2016-07-01 to 2018-06-30).
 
 ## Compare two configs
 

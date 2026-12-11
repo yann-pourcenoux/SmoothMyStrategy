@@ -63,34 +63,34 @@ def correlation_clusters(prices: pd.DataFrame, tickers: list[str]) -> dict[str, 
     return dict(zip(tickers, labels))
 
 
-def write_clusters(name: str, clusters: dict[str, int]) -> None:
-    """Set the `cluster` field of each ETF in a universe file, keeping its comments.
+def write_etf_field(name: str, key: str, values: dict, after: str) -> None:
+    """Set the `key` field of each ETF in a universe file, keeping its comments.
 
-    The line goes right after the ETF's `group` line; any previous `cluster` line is
+    The line goes right after the ETF's `after` field line; any previous `key` line is
     replaced.
     """
     path = os.path.join(UNIVERSES_PATH, f"{name}.yaml")
     with open(path, encoding="utf-8") as file:
-        lines = [line for line in file if not line.startswith("    cluster:")]
+        lines = [line for line in file if not line.startswith(f"    {key}:")]
     out = []
     for line in lines:
         out.append(line)
         if line.startswith("  - ticker:"):
             ticker = line.split(":", 1)[1].strip()
-        elif line.startswith("    group:"):
-            out.append(f"    cluster: {clusters[ticker]}\n")
+        elif line.startswith(f"    {after}:"):
+            out.append(f"    {key}: {values[ticker]}\n")
     with open(path, "w", encoding="utf-8") as file:
         file.writelines(out)
     load_universe.cache_clear()
-    written = {etf["ticker"]: etf["cluster"] for etf in yaml.safe_load("".join(out))["etfs"]}
-    assert written == clusters, f"{path} was not rewritten as expected"
+    written = {etf["ticker"]: etf[key] for etf in yaml.safe_load("".join(out))["etfs"]}
+    assert written == values, f"{path} was not rewritten as expected"
 
 
 def main(name: str = "etfs_eur") -> None:
     """Recompute and store the clusters of a universe, and print the shared ones."""
     tickers = universe_tickers(name)
     clusters = correlation_clusters(pd.read_parquet(store_path(name)), tickers)
-    write_clusters(name, clusters)
+    write_etf_field(name, "cluster", clusters, after="group")
     members = pd.Series(clusters).groupby(lambda ticker: clusters[ticker])
     print(f"{len(members)} clusters for {len(tickers)} ETFs")
     for label, group in members:

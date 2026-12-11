@@ -6,6 +6,27 @@ The project trades a fixed universe of 100 ETFs, listed with their name, ISIN an
 
 Each ETF also has a `cluster` id: ETFs whose daily log returns correlate above 0.95 share a cluster (single linkage, so a cluster can chain). Training configs may not put a cluster on both the training and the evaluation side. The correlation uses the training period 2010-01-01 to 2018-06-30; pairs with less than a year of common returns there use their full history up to 2021-12-31. Recompute with `uv run python -m data.clusters` after changing the universe or the price store.
 
+## Pools
+
+Each ETF has a `pool`: `train`, `validation` or `test`, the time split whose ETFs it is (splits: README, *Data splits*). Whole clusters go to one pool, and a cluster is only eligible for a pool when all its ETFs have prices over that split plus 252 trading days before it, the lookback of the baselines' 12-month return and of the planned 12-month features. Per group (the group of the cluster's first ETF), shuffled with a fixed seed, train takes up to 60% of the clusters among the eligible ones, validation half of the rest, test the remainder: 60/20/20 when every cluster is eligible. Only ETFs listed before 2009 can train, so train is smaller than 60%. Recompute with `uv run python -m data.pools` after recomputing the clusters.
+
+| Group | train | validation | test |
+|-------|------:|-----------:|-----:|
+| Americas | 1 | 1 | 3 |
+| Asia-Pacific | 5 | 3 | 3 |
+| Bonds | 3 | 6 | 5 |
+| Broad equity | 0 | 2 | 4 |
+| Commodities | 1 | 1 | 0 |
+| Europe | 3 | 7 | 5 |
+| Europe sectors | 6 | 2 | 2 |
+| Factors | 0 | 2 | 6 |
+| Middle East, Africa, frontier | 2 | 1 | 1 |
+| Themes | 3 | 4 | 4 |
+| US sectors | 0 | 1 | 3 |
+| World sectors | 0 | 6 | 4 |
+| **ETFs** | **24** | **36** | **40** |
+| **Clusters** | **23** | **34** | **31** |
+
 ## Selection rules
 
 - Buyable on Avanza and traded in EUR. All 100 trade on Xetra, so the yfinance ticker is the Xetra symbol plus `.DE`.

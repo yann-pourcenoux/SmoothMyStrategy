@@ -1,0 +1,59 @@
+defaults:
+  - training
+  - _self_
+
+# Default experiment: train on the train pool over the whole train split, evaluate on
+# the validation pool over the whole validation split (pools: docs/etf-universe.md).
+training:
+  loading:
+    tickers: ${universe_pool:etfs_eur,train}
+  preprocessing:
+    technical_indicators:
+      - log_return_1
+      - log_return_2
+      - log_return_3
+      - log_return_4
+      - log_return_5
+      - log_return_6
+      - log_return_7
+      - log_return_8
+      - log_return_9
+    start_date: ${training.environment.start_date}
+    end_date: ${training.environment.end_date}
+  environment:
+    _target_: environment.utils.create_env
+    env_class: environment.signal_action.SignalActionEnv
+    cash: 1000.0
+    num_tickers_per_episode: 5
+    start_date: 2010-01-01
+    end_date: 2018-06-30
+  parameters:
+    num_epochs: 25
+    num_steps_per_epoch: 1000
+
+agent:
+  hidden_sizes:
+    - 64
+    - 64
+
+logging:
+  project: multi-etf-experiment
+
+evaluation:
+  loading:
+    tickers: ${universe_pool:etfs_eur,validation}
+  preprocessing:
+    technical_indicators: ${training.preprocessing.technical_indicators}
+    start_date: ${evaluation.environment.start_date}
+    end_date: ${evaluation.environment.end_date}
+  environment:
+    _target_: environment.utils.create_env
+    env_class: environment.signal_action.SignalActionEnv
+    num_tickers_per_episode: 10
+    start_date: 2018-10-01
+    end_date: 2021-12-31
+    cash: ${training.environment.cash}
+
+run_parameters:
+  seed: 0
+  device: null
