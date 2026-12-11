@@ -24,8 +24,8 @@ training:
     env_class: environment.signal_action.SignalActionEnv
     cash: 1000.0
     num_tickers_per_episode: 1
-    start_date: 2021-01-01
-    end_date: 2023-01-01
+    start_date: 2016-07-01
+    end_date: 2018-06-30
   parameters:
     num_epochs: 25
     num_steps_per_epoch: 1000
@@ -56,8 +56,8 @@ evaluation:
   environment:
     _target_: environment.utils.create_env
     env_class: environment.signal_action.SignalActionEnv
-    start_date: 2023-01-01
-    end_date: 2025-01-01
+    start_date: 2019-01-01
+    end_date: 2021-01-01
     cash: ${training.environment.cash}
 
 run_parameters:

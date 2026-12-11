@@ -87,6 +87,18 @@ Both RL environments build on `BaseTradingEnv`. Configs pick one with `environme
 
 The reward is the daily log return in excess of a daily-rebalanced equal-weight portfolio of the episode's ETFs, so 0 means "as good as equal weight". Decide on `eval/excess_log_return_ann`, the annualised mean reward. Read `eval/sharpe_ratio`, `eval/max_drawdown` and `eval/turnover` alongside it: Sharpe alone rewards sitting in cash. Transaction costs paid equal turnover times `transaction_cost_bps`.
 
+## Data splits
+
+Every run uses fixed time splits (`SPLITS` in `src/config/run.py`), with a gap of about 3 months between them:
+
+| Split | Period | Used by |
+|-------|--------|---------|
+| train | 2010-01-01 to 2018-06-30 | `training.environment` |
+| validation | 2018-10-01 to 2021-12-31 | `evaluation.environment` |
+| test | 2022-04-01 to latest | `evaluation.environment`, final run only |
+
+Config validation rejects a period outside its split. Tune on validation; keep test untouched until the final run, then set `run_parameters.final_test=true` to evaluate on test.
+
 ## Train a model
 
 To train a model, run:
