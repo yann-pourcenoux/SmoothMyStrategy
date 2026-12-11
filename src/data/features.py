@@ -20,6 +20,7 @@ class FeatureGenerator:
         r"^log_return_(\d+)$": ("log_return", ["shift"]),
         r"^return_(\d+)$": ("return", ["shift"]),
         r"^volatility_(\d+)$": ("volatility", ["shift"]),
+        r"^scaled_return_(\d+)_(\d+)$": ("scaled_return", ["start", "end"]),
         # Add more patterns as needed
     }
 
@@ -29,6 +30,7 @@ class FeatureGenerator:
             "log_return": self._generate_log_return,
             "return": self._generate_return,
             "volatility": self._generate_volatility,
+            "scaled_return": self._generate_scaled_return,
             # Add more feature functions as needed
         }
 
@@ -44,8 +46,9 @@ class FeatureGenerator:
                 - dictionary of parameters
 
         Raises:
-            ValueError: If feature name doesn't match any known pattern, or if the
-                shift is 0 (the feature would be constant)
+            ValueError: If feature name doesn't match any known pattern, if the
+                shift is 0 (the feature would be constant), or if a segment start
+                is not before its end
         """
         for pattern, (func_name, param_names) in self.FEATURE_PATTERNS.items():
             match = re.match(pattern, feature_name)
@@ -53,6 +56,8 @@ class FeatureGenerator:
                 params = [int(x) for x in match.groups()]
                 if "shift" in param_names and params[param_names.index("shift")] == 0:
                     raise ValueError(f"Shift must be positive, got 0: {feature_name}")
+                if "start" in param_names and params[0] >= params[1]:
+                    raise ValueError(f"Segment start must be before its end: {feature_name}")
                 return func_name, dict(zip(param_names, params))
 
         raise ValueError(f"Unknown feature pattern: {feature_name}")
@@ -94,6 +99,25 @@ class FeatureGenerator:
             Series containing the daily volatility (not annualised)
         """
         return self._generate_log_return(data, 1).rolling(shift).std()
+
+    def _generate_scaled_return(self, data: pd.DataFrame, start: int, end: int) -> pd.Series:
+        """Generate a volatility-scaled log return over a past segment.
+
+        The segment return p_(t-start) - p_(t-end), with p the log adj_close, is
+        divided by sigma_t * sqrt(end - start) and clipped to [-5, 5]. sigma_t is the
+        EWMA std (span 60, at least 60 returns) of daily log returns up to t.
+
+        Args:
+            data: DataFrame containing price data
+            start: Lag in days of the recent edge of the segment (0 is today)
+            end: Lag in days of the older edge of the segment, greater than start
+
+        Returns:
+            Series containing the scaled segment returns
+        """
+        sigma = self._generate_log_return(data, 1).ewm(span=60, min_periods=60).std()
+        segment = self._generate_log_return(data, end - start).shift(start)
+        return (segment / (sigma * np.sqrt(end - start))).clip(-5, 5)
 
     def generate_features(self, data: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
         """Generate all specified features from the input data.

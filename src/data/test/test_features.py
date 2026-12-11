@@ -106,3 +106,52 @@ def test_volatility() -> None:
     expected = log_returns.rolling(3).std()
     np.testing.assert_allclose(features["volatility_3"].values, expected.values)
     assert features["volatility_3"].isna().sum() == 3  # One for the return, two for the window
+
+
+def _random_walk(n: int = 200) -> pd.DataFrame:
+    """Create a geometric random walk long enough for the 60-day EWMA warm-up."""
+    rng = np.random.default_rng(0)
+    return pd.DataFrame({"adj_close": 100 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))})
+
+
+@pytest.mark.parametrize(("start", "end"), [(0, 1), (1, 5), (5, 21), (21, 63)])
+def test_scaled_return(start: int, end: int) -> None:
+    """Scaled return is seg(a, b) / (sigma_t * sqrt(b - a)) on log adj_close."""
+    data = _random_walk()
+    name = f"scaled_return_{start}_{end}"
+    features = FeatureGenerator().generate_features(data.copy(), [name])
+
+    log_prices = np.log(data["adj_close"])
+    sigma = log_prices.diff().ewm(span=60, min_periods=60).std()
+    expected = (log_prices.shift(start) - log_prices.shift(end)) / (sigma * np.sqrt(end - start))
+    np.testing.assert_allclose(features[name].values, expected.clip(-5, 5).values)
+    assert features[name].first_valid_index() == max(60, end)
+
+
+def test_scaled_return_clipped() -> None:
+    """A jump far beyond recent volatility is clipped to +5 and -5."""
+    data = _random_walk()
+    data.loc[150:, "adj_close"] *= 2
+    data.loc[160:, "adj_close"] /= 4
+    features = FeatureGenerator().generate_features(data, ["scaled_return_0_1"])
+    assert features.loc[150, "scaled_return_0_1"] == 5
+    assert features.loc[160, "scaled_return_0_1"] == -5
+    assert features["scaled_return_0_1"].abs().max() == 5
+
+
+@pytest.mark.parametrize("feature_name", ["scaled_return_5_5", "scaled_return_5_1"])
+def test_scaled_return_empty_segment_rejected(feature_name: str) -> None:
+    """Test that a segment whose start is not before its end is rejected."""
+    with pytest.raises(ValueError, match="Segment start must be before its end"):
+        FeatureGenerator()._parse_feature(feature_name)
+
+
+def test_scaled_return_no_look_ahead() -> None:
+    """The value at t is the same whether or not data after t is available."""
+    data = _random_walk()
+    names = ["scaled_return_0_1", "scaled_return_1_5", "scaled_return_21_63"]
+    full = FeatureGenerator().generate_features(data.copy(), names)
+    for t in [70, 100, 150, 199]:
+        truncated = FeatureGenerator().generate_features(data.iloc[: t + 1].copy(), names)
+        assert full.loc[t, names].notna().all()
+        np.testing.assert_allclose(truncated.loc[t, names], full.loc[t, names])
