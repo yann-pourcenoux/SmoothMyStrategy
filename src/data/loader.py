@@ -25,7 +25,8 @@ def load_data(
 
     Returns:
         Iterable[pd.DataFrame]: one pd.DataFrame per ticker, in config order, with columns
-            date, open, high, low, close, adj_close, volume and ticker.
+            date, open, high, low, close, adj_close, volume and ticker. Open, high and
+            low are scaled by adj_close / close.
     """
     path = store_path(config.universe, data_path)
     if not os.path.exists(path):
@@ -39,5 +40,8 @@ def load_data(
         raise ValueError(f"No stored prices for {missing}. Run `run_download --tickers ...`.")
 
     prices = prices.drop(columns="filled")
+    # Put open, high and low on the same dividend-adjusted basis as adj_close
+    ratio = (prices["adj_close"] / prices["close"]).where(prices["close"] != 0, 1.0)
+    prices[["open", "high", "low"]] = prices[["open", "high", "low"]].mul(ratio, axis=0)
     for ticker in config.tickers:
         yield prices[prices["ticker"] == ticker].reset_index(drop=True)
