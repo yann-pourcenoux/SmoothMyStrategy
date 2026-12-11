@@ -42,4 +42,5 @@ class EnvironmentConfigSchema:
     end_date: str | None = None
     num_tickers_per_episode: int = 10
     num_ticker_subsets: int = 16
-    transaction_cost_bps: float = 10.0
+    # Free trades while a first baseline is established; set e.g. 10 for realistic runs
+    transaction_cost_bps: float = 0.0

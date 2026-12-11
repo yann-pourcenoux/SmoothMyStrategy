@@ -22,8 +22,6 @@ def create_env(
     resample_tickers: bool = False,
     **config_kwargs,
 ) -> BaseTradingEnv:
-    # Free trades by default, so tests can check exact cash amounts
-    config_kwargs.setdefault("transaction_cost_bps", 0.0)
     env = environment_class(
         config=EnvironmentConfigSchema(
             batch_size=batch_size,

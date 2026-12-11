@@ -85,7 +85,7 @@ Both RL environments build on `BaseTradingEnv`. Configs pick one with `environme
 
 ## Evaluation metrics
 
-The reward is the daily log return in excess of a daily-rebalanced equal-weight portfolio of the episode's ETFs, so 0 means "as good as equal weight". Decide on `eval/excess_log_return_ann`, the annualised mean reward. Read `eval/sharpe_ratio`, `eval/max_drawdown` and `eval/turnover` alongside it: Sharpe alone rewards sitting in cash. Transaction costs paid equal turnover times `transaction_cost_bps`.
+The reward is the daily log return in excess of a daily-rebalanced equal-weight portfolio of the episode's ETFs, so 0 means "as good as equal weight". Decide on `eval/excess_log_return_ann`, the annualised mean reward. Read `eval/sharpe_ratio`, `eval/max_drawdown` and `eval/turnover` alongside it: Sharpe alone rewards sitting in cash. Transaction costs paid equal turnover times `environment.transaction_cost_bps`, which defaults to 0 (free trades) until a first baseline exists; set it, for example to 10, for realistic runs.
 
 ## Train a model
 

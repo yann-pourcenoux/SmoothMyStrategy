@@ -67,7 +67,6 @@ def test_evaluate_baselines() -> None:
         ),
         environment=EnvironmentConfigSchema(
             cash=1000.0,
-            transaction_cost_bps=0.0,
             num_tickers_per_episode=2,
             start_date=start,
             end_date=end,
