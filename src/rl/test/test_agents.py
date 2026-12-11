@@ -3,6 +3,7 @@
 import unittest
 
 import torch
+from torch import nn
 from torchrl.envs.utils import ExplorationType, set_exploration_type
 
 from config.rl import RLAgentConfigSchema
@@ -10,6 +11,7 @@ from environment.signal_action import SignalActionEnv
 from environment.test.utils import create_env
 from environment.utils import apply_transforms, get_observation_norm, load_observation_norm
 from rl.agents import make_sac_agent
+from rl.models import MeanPoolConcat, PerETFActor, PerETFCritic
 
 TICKERS = ["SXR8.DE", "EUNK.DE", "IS3N.DE"]
 
@@ -67,6 +69,29 @@ class TestPerETFAgent(unittest.TestCase):
                 q = self.model[1](td)["state_action_value"]
             self.assertEqual(td["action"].shape[-1], len(tickers))
             self.assertEqual(q.shape[-1], 1)
+
+
+class TestEncoderMixerHead(unittest.TestCase):
+    """The identity encoder and mean-pool mixer reproduce the model before the split."""
+
+    def test_matches_unsplit_model(self):
+        torch.manual_seed(0)
+        actor = PerETFActor(nn.Identity(), MeanPoolConcat(), num_cells=(8, 8))
+        critic = PerETFCritic(nn.Identity(), num_cells=(8, 8))
+        features, action = torch.randn(4, 3, 5), torch.randn(4, 3)
+        weights = torch.softmax(torch.randn(4, 4), dim=-1)
+
+        # The unsplit forward passes, run on the same weights
+        etf = torch.cat([features, weights[..., :-1, None]], dim=-1)
+        cash = weights[..., -1:]
+        context = torch.cat([etf.mean(dim=-2), cash], dim=-1).unsqueeze(-2)
+        actor_input = torch.cat([etf, context.expand(4, 3, -1)], dim=-1)
+        expected_params = actor.head(actor_input).transpose(-1, -2).flatten(-2)
+        encoded = critic.per_etf(torch.cat([etf, action[..., None]], dim=-1))
+        expected_q = critic.head(torch.cat([encoded.mean(dim=-2), cash], dim=-1))
+
+        torch.testing.assert_close(actor(features, weights), expected_params, rtol=0, atol=0)
+        torch.testing.assert_close(critic(features, weights, action), expected_q, rtol=0, atol=0)
 
 
 if __name__ == "__main__":
