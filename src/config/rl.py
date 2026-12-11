@@ -27,7 +27,9 @@ class LossConfigSchema:
     """Configuration schema for the loss."""
 
     loss_function: str = "l2"
-    alpha_init: float = 1.0
+    alpha_init: float = 0.05
+    # Keep the entropy weight at alpha_init: a learned alpha collapsed towards 0 (#49)
+    fixed_alpha: bool = True
     gamma: float = 0.99
     target_update_polyak: float = 0.995
 

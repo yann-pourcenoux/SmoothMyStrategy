@@ -2,15 +2,17 @@
 
 import unittest
 
+import pytest
 import torch
 from torch import nn
 from torchrl.envs.utils import ExplorationType, set_exploration_type
 
-from config.rl import RLAgentConfigSchema
+from config.rl import LossConfigSchema, RLAgentConfigSchema
 from environment.signal_action import SignalActionEnv
 from environment.test.utils import create_env
 from environment.utils import apply_transforms, get_observation_norm, load_observation_norm
 from rl.agents import make_sac_agent
+from rl.losses import make_loss_module
 from rl.models import MeanPoolConcat, PerETFActor, PerETFCritic
 
 TICKERS = ["SXR8.DE", "EUNK.DE", "IS3N.DE"]
@@ -44,6 +46,14 @@ class TestPerETFAgent(unittest.TestCase):
         cash = torch.tensor([len(permutation)])
         td["weights"] = td["weights"][..., torch.cat([permutation, cash])]
         return td
+
+    def test_default_alpha_is_fixed(self):
+        """By default the entropy weight stays at 0.05 and is not trained."""
+        loss_module, _ = make_loss_module(self.model, LossConfigSchema())
+        assert loss_module.log_alpha.exp().item() == pytest.approx(0.05)
+        assert not loss_module.log_alpha.requires_grad
+        # train.train skips the alpha step when its loss has no gradient
+        assert not loss_module._alpha_loss(torch.zeros(3)).requires_grad
 
     def test_permuting_etfs(self):
         """Permuting the ETFs permutes the actions and leaves the Q-value unchanged."""
