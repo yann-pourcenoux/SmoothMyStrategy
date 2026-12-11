@@ -17,8 +17,8 @@ evaluation:
   environment:
     _target_: environment.utils.create_env
     env_class: environment.signal_action.SignalActionEnv
-    start_date: 2024-01-01
-    end_date: 2025-01-01
+    start_date: 2019-01-01
+    end_date: 2020-01-01
     cash: 10000.0
 
 run_parameters:

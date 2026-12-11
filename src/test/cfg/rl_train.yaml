@@ -20,8 +20,8 @@ training:
     cash: 1000.0
     random_initial_distribution: 1.0
     num_tickers_per_episode: 2
-    start_date: 2023-01-01
-    end_date: 2024-01-01
+    start_date: 2017-01-01
+    end_date: 2018-01-01
   parameters:
     num_epochs: 2
     num_steps_per_epoch: 10
@@ -56,8 +56,8 @@ evaluation:
     env_class: environment.signal_action.SignalActionEnv
     batch_size: ${training.environment.batch_size}
     cash: ${training.environment.cash}
-    start_date: 2024-01-01
-    end_date: 2025-01-01
+    start_date: 2019-01-01
+    end_date: 2020-01-01
 
 run_parameters:
   seed: 0

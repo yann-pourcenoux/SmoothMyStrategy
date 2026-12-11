@@ -15,8 +15,8 @@ evaluation:
   environment:
     _target_: environment.utils.create_env
     env_class: environment.weight_action.WeightActionEnv
-    start_date: 2023-01-01
-    end_date: 2025-01-01
+    start_date: 2019-01-01
+    end_date: 2021-01-01
     cash: 10000.0
     monthly_cash: 1000.0
 
