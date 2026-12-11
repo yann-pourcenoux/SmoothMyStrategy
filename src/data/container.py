@@ -11,7 +11,6 @@ class DataContainer:
     """Class to hold the data for the environments."""
 
     data: pd.DataFrame
-    num_tickers: int
 
     def __init__(
         self,
@@ -25,7 +24,6 @@ class DataContainer:
             stock_df_iterator=data.loader.load_data(self._loading_config),
             config=self._preprocessing_config,
         )
-        self.num_tickers = len(self._loading_config.tickers)
 
     def _select_time_range(self, start_date: str | None = None, end_date: str | None = None):
         """Select the time range for the environment."""

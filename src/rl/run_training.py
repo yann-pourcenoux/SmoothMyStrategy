@@ -147,8 +147,8 @@ def run_training(config: TrainingConfigRunSchema):
                 collector,
                 replay_buffer,
                 num_steps_per_episode=math.ceil(
-                    collector.env._num_time_steps
-                    * config.training.environment.batch_size
+                    (config.training.environment.episode_length or collector.env._num_time_steps)
+                    * (config.training.environment.batch_size or 1)
                     / config.training.collector.frames_per_batch
                 ),
             )

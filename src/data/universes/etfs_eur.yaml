@@ -28,7 +28,7 @@ etfs:
     isin: IE00BKM4GZ66
     group: Broad equity
     cluster: 2
-    pool: validation
+    pool: train
   - ticker: SXR8.DE
     name: "iShares Core S&P 500 UCITS ETF USD (Acc)"
     isin: IE00B5BMR087
@@ -46,13 +46,13 @@ etfs:
     isin: IE00B4K48X80
     group: Europe
     cluster: 4
-    pool: test
+    pool: validation
   - ticker: XESC.DE
     name: "Xtrackers Euro Stoxx 50 UCITS ETF 1C"
     isin: LU0380865021
     group: Europe
     cluster: 5
-    pool: validation
+    pool: train
   - ticker: XXSC.DE
     name: "Xtrackers MSCI Europe Small Cap UCITS ETF 1C"
     isin: LU0322253906
@@ -88,31 +88,31 @@ etfs:
     isin: LU0322250985
     group: Europe
     cluster: 5
-    pool: validation
+    pool: train
   - ticker: XESP.DE
     name: "Xtrackers Spain UCITS ETF 1C"
     isin: LU0592216393
     group: Europe
     cluster: 11
-    pool: validation
+    pool: train
   - ticker: XB4A.DE
     name: "Xtrackers ATX UCITS ETF 1C"
     isin: LU0659579063
     group: Europe
     cluster: 12
-    pool: test
+    pool: validation
   - ticker: LYMH.DE
     name: "Amundi MSCI Greece UCITS ETF Dist"
     isin: FR0010405431
     group: Europe
     cluster: 13
-    pool: validation
+    pool: train
   - ticker: IBCJ.DE
     name: "iShares MSCI Poland UCITS ETF USD (Acc)"
     isin: IE00B4M7GH52
     group: Europe
     cluster: 14
-    pool: validation
+    pool: train
   - ticker: LEER.DE
     name: "Amundi MSCI Eastern Europe Ex Russia UCITS ETF Acc"
     isin: LU1900066462
@@ -130,7 +130,7 @@ etfs:
     isin: IE00B9MRHC27
     group: Europe
     cluster: 17
-    pool: validation
+    pool: train
   - ticker: XRS2.DE
     name: "Xtrackers Russell 2000"
     isin: IE00BJZ2DD79
@@ -148,31 +148,31 @@ etfs:
     isin: IE00B52SF786
     group: Americas
     cluster: 18
-    pool: test
+    pool: train
   - ticker: IQQB.DE
     name: "iShares MSCI Brazil UCITS ETF USD (Dist)"
     isin: IE00B0M63516
     group: Americas
     cluster: 19
-    pool: train
+    pool: validation
   - ticker: D5BI.DE
     name: "Xtrackers MSCI Mexico UCITS ETF 1C"
     isin: LU0476289466
     group: Americas
     cluster: 20
-    pool: validation
+    pool: train
   - ticker: IQQJ.DE
     name: "iShares MSCI Japan UCITS ETF USD (Dist)"
     isin: IE00B02KXH56
     group: Asia-Pacific
     cluster: 21
-    pool: train
+    pool: validation
   - ticker: IBC6.DE
     name: "iShares MSCI Australia UCITS ETF USD (Acc)"
     isin: IE00B5377D42
     group: Asia-Pacific
     cluster: 22
-    pool: validation
+    pool: train
   - ticker: IQQC.DE
     name: "iShares China Large Cap UCITS ETF USD (Dist)"
     isin: IE00B02KXK85
@@ -190,7 +190,7 @@ etfs:
     isin: LU0514695187
     group: Asia-Pacific
     cluster: 24
-    pool: test
+    pool: validation
   - ticker: IQQK.DE
     name: "iShares MSCI Korea UCITS ETF USD (Dist)"
     isin: IE00B0M63391
@@ -214,7 +214,7 @@ etfs:
     isin: LU0514694701
     group: Asia-Pacific
     cluster: 28
-    pool: validation
+    pool: train
   - ticker: XCS3.DE
     name: "Xtrackers MSCI Malaysia UCITS ETF 1C"
     isin: LU0514694370
@@ -226,7 +226,7 @@ etfs:
     isin: LU0592215403
     group: Asia-Pacific
     cluster: 30
-    pool: validation
+    pool: train
   - ticker: IUSS.DE
     name: "iShares MSCI Saudi Arabia Capped UCITS ETF USD (Acc)"
     isin: IE00BYYR0489
@@ -388,7 +388,7 @@ etfs:
     isin: IE00B8CJW150
     group: US sectors
     cluster: 56
-    pool: validation
+    pool: train
   - ticker: VVSM.DE
     name: "VanEck Semiconductor UCITS ETF - USD Acc"
     isin: IE00BMC38736
@@ -424,7 +424,7 @@ etfs:
     isin: LU0489337690
     group: Themes
     cluster: 62
-    pool: validation
+    pool: train
   - ticker: L0CK.DE
     name: "iShares Digital Security UCITS ETF USD (Acc)"
     isin: IE00BG0J4C88
@@ -448,7 +448,7 @@ etfs:
     isin: IE00B27YCF74
     group: Themes
     cluster: 65
-    pool: validation
+    pool: train
   - ticker: WMIN.DE
     name: "VanEck Global Mining UCITS ETF"
     isin: IE00BDFBTQ78
@@ -460,7 +460,7 @@ etfs:
     isin: IE00BQQP9F84
     group: Themes
     cluster: 67
-    pool: validation
+    pool: train
   - ticker: IS3Q.DE
     name: "iShares Edge MSCI World Quality Factor UCITS ETF USD (Acc)"
     isin: IE00BP3QZ601
@@ -478,13 +478,13 @@ etfs:
     isin: IE00BP3QZ825
     group: Factors
     cluster: 68
-    pool: validation
+    pool: train
   - ticker: IQQ0.DE
     name: "iShares Edge MSCI World Minimum Volatility UCITS ETF USD (Acc)"
     isin: IE00B8FHGS14
     group: Factors
     cluster: 69
-    pool: validation
+    pool: train
   - ticker: VGWD.DE
     name: "Vanguard FTSE All-World High Dividend Yield UCITS ETF - (USD) Dist"
     isin: IE00B8GKDB10
@@ -502,7 +502,7 @@ etfs:
     isin: IE00BSPLC413
     group: Factors
     cluster: 70
-    pool: test
+    pool: validation
   - ticker: ZPRX.DE
     name: "SPDR MSCI Europe Small Cap Value Weighted UCITS ETF"
     isin: IE00BSPLC298
@@ -526,25 +526,25 @@ etfs:
     isin: IE00B1FZS798
     group: Bonds
     cluster: 74
-    pool: validation
+    pool: train
   - ticker: IBCL.DE
     name: "iShares Govt Bond 15-30yr UCITS ETF EUR (Dist)"
     isin: IE00B1FZS913
     group: Bonds
     cluster: 75
-    pool: test
+    pool: validation
   - ticker: IS0L.DE
     name: "iShares Germany Govt Bond UCITS ETF EUR (Dist)"
     isin: IE00B5V94313
     group: Bonds
     cluster: 76
-    pool: validation
+    pool: train
   - ticker: IS0M.DE
     name: "iShares Italy Govt Bond UCITS ETF EUR (Dist)"
     isin: IE00B7LW6Y90
     group: Bonds
     cluster: 77
-    pool: validation
+    pool: train
   - ticker: IUST.DE
     name: "iShares $ TIPS UCITS ETF USD (Acc)"
     isin: IE00B1FZSC47
@@ -568,13 +568,13 @@ etfs:
     isin: IE00B66F4759
     group: Bonds
     cluster: 81
-    pool: validation
+    pool: train
   - ticker: IUS7.DE
     name: "iShares J.P. Morgan $ EM Bond UCITS ETF USD (Dist)"
     isin: IE00B2NPKV68
     group: Bonds
     cluster: 82
-    pool: validation
+    pool: train
   - ticker: XEON.DE
     name: "Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C"
     isin: LU0290358497
@@ -592,7 +592,7 @@ etfs:
     isin: IE00BNH72088
     group: Bonds
     cluster: 85
-    pool: test
+    pool: validation
   - ticker: EXXY.DE
     name: "iShares Diversified Commodity Swap UCITS ETF (DE)"
     isin: DE000A0H0728

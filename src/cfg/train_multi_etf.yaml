@@ -2,8 +2,9 @@ defaults:
   - training
   - _self_
 
-# Default experiment: train on the train pool over the whole train split, evaluate on
-# the validation pool over the whole validation split (pools: docs/etf-universe.md).
+# Default experiment: train on the train pool in two-year episodes drawn from the train
+# split, evaluate on the validation pool over the whole validation split (pools:
+# docs/etf-universe.md).
 training:
   loading:
     tickers: ${universe_pool:etfs_eur,train}
@@ -25,6 +26,8 @@ training:
     env_class: environment.signal_action.SignalActionEnv
     cash: 1000.0
     num_tickers_per_episode: 5
+    # Keep equal to data.pools.EPISODE_LENGTH
+    episode_length: 504
     start_date: 2010-01-01
     end_date: 2018-06-30
   parameters:

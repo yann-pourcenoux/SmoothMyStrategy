@@ -44,6 +44,11 @@ class BaseTradingEnv(EnvBase):
     subsets of that many tickers (see fixed_ticker_subsets) and each reset moves to the
     next one. A pool no larger than ``num_tickers_per_episode`` is a single subset.
 
+    Without ``config.episode_length``, an episode spans the whole period and every pool
+    ticker must have prices on every date. With it (training, needs
+    ``resample_tickers``), each reset draws a start day, then the tickers among those
+    with prices on every day of the window, so late-listed tickers can join.
+
     Execution assumption: the observation for day t includes day t's ``adj_close``, and the
     trade decided on day t fills at that same ``adj_close`` plus ``transaction_cost_bps``.
     This approximates a market-on-close order and is slightly optimistic.
@@ -69,9 +74,7 @@ class BaseTradingEnv(EnvBase):
         self._env_data, self._num_time_steps, self._dates, self._pool_tickers = (
             data_container.get_env_data(config.start_date, config.end_date)
         )
-        # Every pool ticker has prices on every date: DataContainer drops none and
-        # data.preprocessing.clean_data rejects tickers with missing prices.
-        self._pool_size = data_container.num_tickers
+        self._pool_size = len(self._pool_tickers)
         self._resample_tickers = resample_tickers
         if resample_tickers:
             self._num_tickers = config.num_tickers_per_episode
@@ -95,6 +98,7 @@ class BaseTradingEnv(EnvBase):
         # Set up
         self._day = torch.zeros((), dtype=torch.int32)
         self._convert_to_list_tensors(self._env_data)
+        self._set_episode_windows(data_container._loading_config.tickers)
 
         # Should be safe to remove, keeping in the meantime for debug
         self._make_spec()
@@ -138,6 +142,46 @@ class BaseTradingEnv(EnvBase):
 
             self.states_per_day.append(tensordict)
 
+    def _set_episode_windows(self, tickers: list[str]):
+        """Check the data covers the episodes and find their valid start days."""
+        # Day, pool ticker: True where the ticker has prices and features
+        available = ~torch.tensor(
+            self._env_data[["adj_close", *self.technical_indicators]]
+            .isna()
+            .any(axis=1)
+            .to_numpy()
+            .reshape(self._num_time_steps + 1, self._pool_size)
+        )
+        # Last day of the current episode, then its first day
+        self._end_day = self._num_time_steps
+        self._start_day = 0
+        self._episode_length = self._config.episode_length
+        if self._episode_length is None:
+            missing = sorted(set(tickers) - set(self._pool_tickers[available.all(0).numpy()]))
+            if missing:
+                raise ValueError(
+                    f"Tickers without prices on every date: {missing}. Only an env with "
+                    "episode_length can trade them."
+                )
+            return
+        if not self._resample_tickers:
+            raise ValueError("episode_length needs resample_tickers (training)")
+        # An episode of episode_length steps covers episode_length + 1 days
+        num_days = self._episode_length + 1
+        missing_days = torch.cat(
+            [torch.zeros(1, self._pool_size), torch.cumsum((~available).float(), dim=0)]
+        )
+        # Start day, pool ticker: True where the ticker has prices over the whole window
+        self._window_tickers = missing_days[num_days:] == missing_days[:-num_days]
+        self._valid_starts = torch.nonzero(
+            self._window_tickers.sum(-1) >= self._num_tickers
+        ).squeeze(-1)
+        if len(self._valid_starts) == 0:
+            raise ValueError(
+                f"No window of {num_days} days has {self._num_tickers} tickers with prices "
+                "on every day"
+            )
+
     def _get_state_of_day(self, day: int | torch.Tensor, batch_size: torch.Size):
         # Indexing copies, so the stored states stay untouched
         state = cast(
@@ -164,7 +208,7 @@ class BaseTradingEnv(EnvBase):
     def _perform_trading_action(self, tensordict: TensorDict):
         """Perform the trading action."""
         # Check if done, it will be used at the bottom
-        done = self._day == self._num_time_steps - 1
+        done = self._day == self._end_day - 1
 
         condition = tensordict["is_first_day_of_month"][..., 0:1]  # Keep the last dimension
         tensordict["deposit"] = torch.where(condition, float(self._config.monthly_cash), 0)
@@ -247,8 +291,16 @@ class BaseTradingEnv(EnvBase):
 
     def _reset(self, tensordict: TensorDict | None = None) -> TensorDict:
         del tensordict  # Not used in that function
-        self._day = torch.zeros((), dtype=torch.int32)
-        if self._resample_tickers:
+        if self._episode_length is not None:
+            start = torch.randint(
+                len(self._valid_starts), (), generator=self.rng, device=self.device
+            ).cpu()
+            self._start_day = int(self._valid_starts[start])
+            self._end_day = self._start_day + self._episode_length
+            candidates = torch.nonzero(self._window_tickers[self._start_day]).squeeze(-1)
+            draw = torch.randperm(len(candidates), generator=self.rng, device=self.device)
+            self._ticker_indices = torch.sort(candidates[draw[: self._num_tickers].cpu()]).values
+        elif self._resample_tickers:
             # Sorted, so a pool equal to the draw keeps the pool order
             draw = torch.randperm(self._pool_size, generator=self.rng, device=self.device)
             draw = draw[: self._num_tickers].cpu()
@@ -256,6 +308,7 @@ class BaseTradingEnv(EnvBase):
         else:
             self._subset = (self._subset + 1) % len(self._ticker_subsets)
             self._ticker_indices = self._ticker_subsets[self._subset]
+        self._day = torch.tensor(self._start_day, dtype=torch.int32)
         out = self._get_state_of_day(self._day, self.batch_size)
 
         if self._config.random_initial_distribution is not None:
@@ -351,7 +404,7 @@ class BaseTradingEnv(EnvBase):
         """Perform a rollout and return a DataFrame with the results."""
         num_steps = rollout.shape[-1]
 
-        dates = self._dates[:num_steps]
+        dates = self._dates[self._start_day : self._start_day + num_steps]
         tickers = self._tickers
 
         # Take only the value for the first batch

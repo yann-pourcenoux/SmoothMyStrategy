@@ -2,6 +2,7 @@
 
 import unittest
 
+import pandas as pd
 import torch
 from torchrl.envs.utils import check_env_specs
 
@@ -94,6 +95,60 @@ class TestResampleTickers(unittest.TestCase):
             assert rollout["adj_close"].shape[-1] == len(POOL)
         df = env.process_rollout(rollout)
         assert [c for c in df.columns if c.startswith("close_")] == [f"close_{t}" for t in POOL]
+
+
+class TestEpisodeWindows(unittest.TestCase):
+    """Test training episodes over windows of the period, with late-listed tickers."""
+
+    # VVSM.DE is listed in December 2020, inside the 2020-2024 test period
+    LATE_POOL = ["EUNK.DE", "SXR8.DE", "VVSM.DE"]
+
+    def create_env(self, **kwargs):
+        return create_env(
+            SignalActionEnv,
+            batch_size=2,
+            tickers=self.LATE_POOL,
+            resample_tickers=True,
+            **{"num_tickers_per_episode": 2, "episode_length": 100, **kwargs},
+        )
+
+    def test_late_ticker_only_in_windows_with_prices(self):
+        """VVSM.DE joins some episodes, never one starting before its prices."""
+        env = self.create_env()
+        check_env_specs(env)
+        env.set_seed(0)
+        first_price = pd.Timestamp("2020-12-11")
+        episodes = set()
+        for _ in range(10):
+            rollout = env.rollout(1000, break_when_any_done=True)
+            # Ends after episode_length steps, done only on the last one
+            assert rollout.shape == (2, 100)
+            assert (
+                rollout["next", "done"][:, :-1].sum() == 0 and rollout["next", "done"][:, -1].all()
+            )
+            for key in ["adj_close", "action", ("next", "adj_close"), ("next", "reward")]:
+                assert not rollout[key].isnan().any()
+            df = env.process_rollout(rollout)
+            assert df.index[0] == pd.Timestamp(env._dates[env._start_day])
+            episodes.add((df.index[0], tuple(env._tickers)))
+        late = [start for start, tickers in episodes if "VVSM.DE" in tickers]
+        assert late and min(late) > first_price
+        assert len({start for start, _ in episodes}) > 1
+
+        # Same seed, same windows and tickers
+        draws = []
+        for _ in range(2):
+            env.set_seed(0)
+            env.reset()
+            draws.append((env._start_day, tuple(env._tickers)))
+        assert draws[0] == draws[1]
+
+    def test_missing_prices_need_episode_length(self):
+        """Without episode_length every ticker needs prices on every date."""
+        with self.assertRaisesRegex(ValueError, r"every date: \['VVSM.DE'\]"):
+            self.create_env(episode_length=None)
+        with self.assertRaisesRegex(ValueError, "No window of 901 days has 3 tickers"):
+            self.create_env(num_tickers_per_episode=3, episode_length=900)
 
 
 class TestFixedTickerSubsets(unittest.TestCase):
