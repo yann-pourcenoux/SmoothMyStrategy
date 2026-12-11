@@ -10,7 +10,9 @@ import pandas as pd
 import torch
 import wandb
 from omegaconf import DictConfig
+from torchrl.envs import EnvBase, TransformedEnv
 from torchrl.envs.transforms import VecNormV2
+from torchrl.modules import ProbabilisticActor
 
 import data.container
 import data.preprocessing
@@ -50,6 +52,32 @@ def load_policy(policy_config: BasePolicyConfigSchema):
         raise ValueError("Unknown config type.")
 
 
+def make_eval_env(config: EvaluationRunConfigSchema, device) -> TransformedEnv:
+    """Build the evaluation environment of ``config``."""
+    data_container = data.container.DataContainer(
+        loading_config=config.evaluation.loading,
+        preprocessing_config=config.evaluation.preprocessing,
+    )
+    return apply_transforms(
+        env=hydra.utils.instantiate(
+            config.evaluation.environment,
+            data_container=data_container,
+            seed=config.run_parameters.seed,
+            device=device,
+        ),
+    )
+
+
+def load_actor(eval_env: EnvBase, model: torch.nn.ModuleList) -> ProbabilisticActor:
+    """Return the actor of a trained ``model``, and make ``eval_env`` normalise
+    observations with the statistics saved at the end of training."""
+    observation_norm = next((m for m in model if isinstance(m, VecNormV2)), None)
+    if observation_norm is None:
+        raise ValueError("The model has no saved observation statistics, retrain it.")
+    load_observation_norm(eval_env, observation_norm)
+    return model[0]
+
+
 def run_testing(
     config: EvaluationRunConfigSchema, model: torch.nn.ModuleList | None = None
 ) -> pd.DataFrame:
@@ -70,20 +98,7 @@ def run_testing(
         tags=["testing"],
     )
 
-    # Get environments
-    data_container = data.container.DataContainer(
-        loading_config=config.evaluation.loading,
-        preprocessing_config=config.evaluation.preprocessing,
-    )
-
-    eval_env = apply_transforms(
-        env=hydra.utils.instantiate(
-            config.evaluation.environment,
-            data_container=data_container,
-            seed=config.run_parameters.seed,
-            device=device,
-        ),
-    )
+    eval_env = make_eval_env(config, device)
 
     if model is None and isinstance(config.policy, RLPolicyConfigSchema):
         model = torch.load(config.policy.model_path, weights_only=False)
@@ -91,12 +106,7 @@ def run_testing(
     if model is None:
         exploration_policy = load_policy(config.policy)
     else:
-        exploration_policy = model[0]
-        # Normalise observations with the statistics saved at the end of training
-        observation_norm = next((m for m in model if isinstance(m, VecNormV2)), None)
-        if observation_norm is None:
-            raise ValueError("The model has no saved observation statistics, retrain it.")
-        load_observation_norm(eval_env, observation_norm)
+        exploration_policy = load_actor(eval_env, model)
 
     # Compute metrics
     metrics_to_log, eval_df = evaluate.evaluate(
