@@ -26,38 +26,61 @@ def _per_etf_inputs(features: Tensor, weights: Tensor) -> tuple[Tensor, Tensor]:
     return torch.cat([features, weights[..., :-1, None]], dim=-1), weights[..., -1:]
 
 
+class MeanPoolConcat(nn.Module):
+    """Mixer giving each ETF its own encoding plus the mean over ETFs and the cash
+    weight.
+
+    ``[..., N, D]`` and ``[..., 1]`` -> ``[..., N, 2 * D + 1]``. The mean makes it
+    permutation-equivariant over ETFs.
+    """
+
+    def forward(self, h: Tensor, cash: Tensor) -> Tensor:
+        context = torch.cat([h.mean(dim=-2), cash], dim=-1).unsqueeze(-2)
+        return torch.cat([h, context.expand(*h.shape[:-1], -1)], dim=-1)
+
+
 class PerETFActor(nn.Module):
     """Actor sharing one network across ETFs, so it fits any ETF set, order and count.
 
-    Each ETF gets its own features plus a context pooled over ETFs (mean features and
-    cash weight). Reordering the ETFs reorders the outputs the same way.
+    Per-ETF encoder, then the ETF's portfolio weight, then a permutation-equivariant
+    mixer across ETFs, then a per-ETF head giving (loc, scale). Reordering the ETFs
+    reorders the outputs the same way.
+
+    Args:
+        encoder: Per-ETF encoder of the features, ``[..., N, F] -> [..., N, D]``.
+        mixer: Mixer across ETFs, called with the encodings and the cash weight.
     """
 
-    def __init__(self, **mlp_kwargs):
+    def __init__(self, encoder: nn.Module, mixer: nn.Module, **mlp_kwargs):
         super().__init__()
-        self.net = MLP(out_features=2, **mlp_kwargs)
+        self.encoder = encoder
+        self.mixer = mixer
+        self.head = MLP(out_features=2, **mlp_kwargs)
 
     def forward(self, features: Tensor, weights: Tensor) -> Tensor:
-        etf, cash = _per_etf_inputs(features, weights)
-        context = torch.cat([etf.mean(dim=-2), cash], dim=-1).unsqueeze(-2)
-        out = self.net(torch.cat([etf, context.expand(*etf.shape[:-1], -1)], dim=-1))
+        h, cash = _per_etf_inputs(self.encoder(features), weights)
+        out = self.head(self.mixer(h, cash))
         # [..., num_tickers, 2] -> [..., 2 * num_tickers]: all locs, then all scales
         return out.transpose(-1, -2).flatten(-2)
 
 
 class PerETFCritic(nn.Module):
-    """Q-value from a shared per-ETF encoder on (features, action), mean-pooled over
-    ETFs.
+    """Q-value from a per-ETF encoder, then a per-ETF MLP on (encoding, weight, action),
+    mean-pooled over ETFs, then a head on the pooled value and the cash weight.
 
     The pooling makes the Q-value independent of the ETF order and count.
+
+    Args:
+        encoder: Per-ETF encoder of the features, ``[..., N, F] -> [..., N, D]``.
     """
 
-    def __init__(self, num_cells, **mlp_kwargs):
+    def __init__(self, encoder: nn.Module, num_cells, **mlp_kwargs):
         super().__init__()
-        self.encoder = MLP(num_cells=num_cells[:-1], out_features=num_cells[-1], **mlp_kwargs)
+        self.encoder = encoder
+        self.per_etf = MLP(num_cells=num_cells[:-1], out_features=num_cells[-1], **mlp_kwargs)
         self.head = MLP(num_cells=num_cells[-1:], out_features=1, **mlp_kwargs)
 
     def forward(self, features: Tensor, weights: Tensor, action: Tensor) -> Tensor:
-        etf, cash = _per_etf_inputs(features, weights)
-        encoded = self.encoder(torch.cat([etf, action[..., None]], dim=-1))
-        return self.head(torch.cat([encoded.mean(dim=-2), cash], dim=-1))
+        h, cash = _per_etf_inputs(self.encoder(features), weights)
+        per_etf = self.per_etf(torch.cat([h, action[..., None]], dim=-1))
+        return self.head(torch.cat([per_etf.mean(dim=-2), cash], dim=-1))

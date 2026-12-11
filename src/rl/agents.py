@@ -11,7 +11,7 @@ from torchrl.modules import ProbabilisticActor, ValueOperator
 from torchrl.modules.distributions import TanhNormal
 
 from config.rl import RLAgentConfigSchema
-from rl.models import PerETFActor, PerETFCritic, get_activation
+from rl.models import MeanPoolConcat, PerETFActor, PerETFCritic, get_activation
 
 
 def make_sac_agent(
@@ -32,9 +32,12 @@ def make_sac_agent(
         scale_mapping=f"biased_softplus_{config.default_policy_scale}",
         scale_lb=config.scale_lb,  # type: ignore[arg-type]  # mypy rejects float as numbers.Number
     )
+    # The model sees one day of features, so the encoders pass them through as is
     actor_module = TensorDictSequential(
         TensorDictModule(
-            PerETFActor(num_cells=config.hidden_sizes, **mlp_kwargs),
+            PerETFActor(
+                nn.Identity(), MeanPoolConcat(), num_cells=config.hidden_sizes, **mlp_kwargs
+            ),
             in_keys=in_keys,
             out_keys=["params"],
         ),
@@ -59,7 +62,7 @@ def make_sac_agent(
     # Define Critic Network
     qvalue = ValueOperator(
         in_keys=in_keys + ["action"],
-        module=PerETFCritic(num_cells=config.hidden_sizes, **mlp_kwargs),
+        module=PerETFCritic(nn.Identity(), num_cells=config.hidden_sizes, **mlp_kwargs),
     )
 
     model = nn.ModuleList([actor, qvalue]).to(device)
