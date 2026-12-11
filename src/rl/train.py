@@ -51,10 +51,11 @@ def train(
         optimizer_critic.zero_grad()
         q_loss.backward()
         optimizer_critic.step()
-        # Update alpha
-        optimizer_alpha.zero_grad()
-        alpha_loss.backward()
-        optimizer_alpha.step()
+        # Update alpha, unless it is fixed (then its loss has no gradient)
+        if alpha_loss.requires_grad:
+            optimizer_alpha.zero_grad()
+            alpha_loss.backward()
+            optimizer_alpha.step()
 
         for scheduler in schedulers:
             scheduler.step()

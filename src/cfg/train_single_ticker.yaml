@@ -32,9 +32,6 @@ training:
   replay_buffer:
     batch_size: 512
   optimizer:
-    actor_lr: 1e-2
-    critic_lr: 1e-2
-    alpha_lr: 1e-2
     weight_decay: 1e-8
 
 agent:

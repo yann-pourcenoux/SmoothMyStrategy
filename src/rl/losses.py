@@ -17,6 +17,7 @@ def make_loss_module(model, config: LossConfigSchema) -> tuple[SACLoss, SoftUpda
         delay_actor=False,
         delay_qvalue=True,
         alpha_init=config.alpha_init,
+        fixed_alpha=config.fixed_alpha,
     )
     loss_module.make_value_estimator(gamma=config.gamma)
 
