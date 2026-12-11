@@ -55,6 +55,7 @@ dependencies = [
 ]
 
 [project.scripts]
+compare_configs = "entrypoints:compare_configs"
 format = "entrypoints:format"
 run_evaluation = "entrypoints:run_evaluation"
 run_training = "entrypoints:run_training"
