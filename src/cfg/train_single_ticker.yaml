@@ -48,7 +48,7 @@ logging:
 evaluation:
   loading:
     tickers:
-      - EUNL.DE
+      - EUNK.DE
   preprocessing:
     technical_indicators: ${training.preprocessing.technical_indicators}
     start_date: ${evaluation.environment.start_date}

@@ -5,7 +5,7 @@ defaults:
 evaluation:
   loading:
     tickers:
-      - EUNL.DE
+      - EUNK.DE
   preprocessing:
     technical_indicators:
       - log_return_1
