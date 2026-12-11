@@ -7,6 +7,8 @@ An assessment of how the model's features are built, how to add and measure more
 | [features.md](features.md) | Feature families and their evidence, feature hygiene, how to measure feature importance, features to add first |
 | [architectures.md](architectures.md) | CNN, LSTM, Transformer, attention across ETFs; how to combine models; TorchRL integration; experiment ladder |
 | [evaluation.md](evaluation.md) | Baselines, out-of-sample protocol, seed statistics, Sharpe-ratio statistics, ablation design |
+| [feature_screen.md](feature_screen.md) | Supervised screen of candidate features on the train pool (#60) |
+| [phase1/](phase1/README.md) | Phase 1 baseline result: the default config over 10 seeds against the baselines (#41) |
 | [empirical/](empirical/README.md) | Measured on this repo: baselines, RL seed noise, feature predictability; scripts to rerun them |
 
 The three research reports were written by research agents from the literature. About half of their citations were checked by web search; verify a citation before relying on it.
