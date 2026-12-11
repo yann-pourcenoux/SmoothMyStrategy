@@ -113,7 +113,8 @@ class BaseTradingEnv(EnvBase):
 
     # TODO(@yann.pourcenoux): Maybe this could be improved
     def _convert_to_list_tensors(self, dataframe: pd.DataFrame):
-        self.column_names = dataframe.columns
+        # Only the columns something reads: prices, the deposit day and the features
+        self.column_names = ["adj_close", "is_first_day_of_month", *self.technical_indicators]
         self.states_per_day = []
         for index in range(self._num_time_steps + 1):
             tensordict = TensorDict(
