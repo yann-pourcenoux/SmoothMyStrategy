@@ -21,6 +21,7 @@ class FeatureGenerator:
         r"^return_(\d+)$": ("return", ["shift"]),
         r"^volatility_(\d+)$": ("volatility", ["shift"]),
         r"^scaled_return_(\d+)_(\d+)$": ("scaled_return", ["start", "end"]),
+        r"^stale$": ("stale", []),
         # Add more patterns as needed
     }
 
@@ -31,6 +32,7 @@ class FeatureGenerator:
             "return": self._generate_return,
             "volatility": self._generate_volatility,
             "scaled_return": self._generate_scaled_return,
+            "stale": self._generate_stale,
             # Add more feature functions as needed
         }
 
@@ -118,6 +120,19 @@ class FeatureGenerator:
         sigma = self._generate_log_return(data, 1).ewm(span=60, min_periods=60).std()
         segment = self._generate_log_return(data, end - start).shift(start)
         return (segment / (sigma * np.sqrt(end - start))).clip(-5, 5)
+
+    def _generate_stale(self, data: pd.DataFrame) -> pd.Series:
+        """Flag days whose quote did not move: no volume, or high equal to low.
+
+        Forward-filled no-quote days are covered: the store sets their volume to 0.
+
+        Args:
+            data: DataFrame containing price data
+
+        Returns:
+            Series of 1.0 on stale days, else 0.0
+        """
+        return ((data["volume"] == 0) | (data["high"] == data["low"])).astype(float)
 
     def generate_features(self, data: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
         """Generate all specified features from the input data.

@@ -35,6 +35,32 @@ class TestDataLoading(unittest.TestCase):
         self.assertNotIn("filled", frames[0].columns)
         self.assertEqual(len(frames[1]), 2)
 
+    def test_scales_open_high_low_to_adj_close(self):
+        """Open, high and low get the adj_close / close ratio; close itself is kept."""
+        prices = pd.DataFrame(
+            {
+                "date": pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04"]),
+                "ticker": "SXR8.DE",
+                "open": [10.0, 20.0, 1.0],
+                "high": [12.0, 24.0, 2.0],
+                "low": [8.0, 16.0, 0.5],
+                # Day 2 is before a dividend: adj_close is half of close
+                "close": [10.0, 20.0, 0.0],
+                "adj_close": [10.0, 10.0, 0.0],
+                "volume": 1.0,
+            }
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            fill_missing_days(prices).to_parquet(store_path("etfs_eur", directory), index=False)
+            config = DataLoaderConfigSchema(tickers=["SXR8.DE"])
+
+            (frame,) = load_data(config, data_path=directory)
+
+        self.assertEqual(frame["open"].tolist(), [10.0, 10.0, 1.0])
+        self.assertEqual(frame["high"].tolist(), [12.0, 12.0, 2.0])
+        self.assertEqual(frame["low"].tolist(), [8.0, 8.0, 0.5])
+        self.assertEqual(frame["close"].tolist(), [10.0, 20.0, 0.0])
+
     def test_missing_store_explains_how_to_download(self):
         """Loading before downloading points to run_download."""
         with tempfile.TemporaryDirectory() as directory:

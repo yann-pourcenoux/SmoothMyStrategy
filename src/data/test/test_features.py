@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from data.download import fill_missing_days
 from data.features import FeatureGenerator
 
 
@@ -155,3 +156,30 @@ def test_scaled_return_no_look_ahead() -> None:
         truncated = FeatureGenerator().generate_features(data.iloc[: t + 1].copy(), names)
         assert full.loc[t, names].notna().all()
         np.testing.assert_allclose(truncated.loc[t, names], full.loc[t, names])
+
+
+def test_stale() -> None:
+    """Stale is 1.0 on zero-volume, high == low and forward-filled days, else 0.0."""
+    prices = pd.DataFrame(
+        {
+            "date": pd.to_datetime(
+                ["2024-01-01", "2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"]
+            ).repeat([2, 1, 2, 2, 2]),
+            # OTHER quotes on 2024-01-02, so TICK gets a filled day there
+            "ticker": ["TICK", "OTHER", "OTHER", "TICK", "OTHER", "TICK", "OTHER", "TICK", "OTHER"],
+            "open": 10.0,
+            "high": [11.0, 1.0, 1.0, 11.0, 1.0, 10.0, 1.0, 11.0, 1.0],
+            "low": [9.0, 0.5, 0.5, 9.0, 0.5, 10.0, 0.5, 9.0, 0.5],
+            "close": 10.0,
+            "adj_close": 10.0,
+            "volume": [100.0, 1.0, 1.0, 0.0, 1.0, 100.0, 1.0, 100.0, 1.0],
+        }
+    )
+    tick = fill_missing_days(prices).query("ticker == 'TICK'").reset_index(drop=True)
+    assert tick["filled"].tolist() == [False, True, False, False, False]
+
+    features = FeatureGenerator().generate_features(tick, ["stale"])
+
+    # normal, filled, volume 0, high == low, normal
+    assert features["stale"].tolist() == [0.0, 1.0, 1.0, 1.0, 0.0]
+    assert features["stale"].dtype == float
