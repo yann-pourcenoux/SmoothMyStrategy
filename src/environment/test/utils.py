@@ -20,23 +20,23 @@ def create_env(
     batch_size: int | None,
     tickers: list[str],
     resample_tickers: bool = False,
+    technical_indicators: tuple[str, ...] = ("log_return_1",),
+    end_date: str = END_DATE,
     **config_kwargs,
 ) -> BaseTradingEnv:
     env = environment_class(
         config=EnvironmentConfigSchema(
             batch_size=batch_size,
             start_date=START_DATE,
-            end_date=END_DATE,
+            end_date=end_date,
             **config_kwargs,
         ),
         data_container=DataContainer(
             loading_config=DataLoaderConfigSchema(tickers=tickers),
             preprocessing_config=DataPreprocessingConfigSchema(
-                technical_indicators=[
-                    "log_return_1",
-                ],
+                technical_indicators=list(technical_indicators),
                 start_date=START_DATE,
-                end_date=END_DATE,
+                end_date=end_date,
             ),
         ),
         resample_tickers=resample_tickers,

@@ -134,6 +134,17 @@ run_testing --config-name=xxx
 
 Don't forget top provide the `agent.model_path` element of the config.
 
+## Which features the actor uses
+
+To see which observation features a saved actor relies on, run:
+
+```shell
+uv run python -m evaluation.attribution --config-name eval_single_ticker \
+    policy.model_path=path/to/model.pth
+```
+
+It prints a table with one row per feature: the mean L1 change of the actions and the change in `eval/excess_log_return_ann` when that feature is shuffled across the ETFs of each date, and the mean absolute integrated gradients of the action means from the zero baseline (the normalised mean). Shuffling within a date keeps the time structure; with one ETF it changes nothing. The shuffles use `run_parameters.seed`, so the table is reproducible. Caveat: attribution shows what the policy *uses*, not what *helps*.
+
 ## Visualization and analysis of test runs
 
 Run
