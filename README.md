@@ -81,6 +81,8 @@ Both RL environments build on `BaseTradingEnv`. Configs pick one with `environme
 - `environment.signal_action.SignalActionEnv`: the flexible env. Actions are trading signals; it buys and sells freely.
 - `environment.weight_action.WeightActionEnv`: the DCA (dollar-cost averaging) env. Actions are weights; each step it spends that fraction of available cash per ETF. It never sells, by design.
 
+Execution assumption: the observation for day t includes day t's `adj_close`, and the trade decided on day t fills at that same `adj_close`, plus the `transaction_cost_bps` cost. This approximates a market-on-close order and is slightly optimistic: a real order could not see the close before it is sent.
+
 `environment.monthly_cash` is the monthly deposit, added to cash on the first trading day of each month. It works with both envs; `cash` is the initial capital.
 
 ## Evaluation metrics

@@ -43,6 +43,10 @@ class BaseTradingEnv(EnvBase):
     elements. Without it (evaluation), the env holds ``config.num_ticker_subsets`` fixed
     subsets of that many tickers (see fixed_ticker_subsets) and each reset moves to the
     next one. A pool no larger than ``num_tickers_per_episode`` is a single subset.
+
+    Execution assumption: the observation for day t includes day t's ``adj_close``, and the
+    trade decided on day t fills at that same ``adj_close`` plus ``transaction_cost_bps``.
+    This approximates a market-on-close order and is slightly optimistic.
     """
 
     batch_locked: bool = False
