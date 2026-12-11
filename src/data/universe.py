@@ -36,3 +36,8 @@ def universe_tickers(name: str) -> list[str]:
 def universe_clusters(name: str) -> dict[str, int]:
     """Return the correlation cluster of each ticker of a universe."""
     return {etf["ticker"]: etf["cluster"] for etf in load_universe(name)["etfs"]}
+
+
+def universe_pool(name: str, pool: str) -> list[str]:
+    """Return the tickers of a universe in a pool (train, validation or test)."""
+    return [etf["ticker"] for etf in load_universe(name)["etfs"] if etf["pool"] == pool]

@@ -13,9 +13,11 @@ TEST_PERIOD = [
 ]
 
 
-def load_training_config(overrides: list[str], config_name: str = "rl_train") -> object:
+def load_training_config(
+    overrides: list[str], config_name: str = "rl_train", config_path: str = "cfg"
+) -> object:
     """Compose a test config with overrides and build the schema."""
-    with hydra.initialize(version_base=None, config_path="cfg", job_name="split_test"):
+    with hydra.initialize(version_base=None, config_path=config_path, job_name="split_test"):
         config = hydra.compose(config_name=config_name, overrides=overrides)
     return omegaconf.OmegaConf.to_object(config)
 
@@ -25,6 +27,11 @@ class TestTrainEvalSplit(unittest.TestCase):
 
     def test_shipped_config_loads(self):
         load_training_config([])
+
+    def test_default_experiment_loads(self):
+        config = load_training_config([], "train_multi_etf", "../cfg")
+        self.assertEqual(len(config.training.loading.tickers), 24)
+        self.assertEqual(len(config.evaluation.loading.tickers), 36)
 
     def test_eval_ticker_in_training_pool(self):
         with self.assertRaisesRegex(Exception, r"training pool: \['SXR8.DE'\]"):

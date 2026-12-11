@@ -2,9 +2,13 @@
 
 from dataclasses import field
 
+import omegaconf
 import pydantic
 
-from data.universe import universe_tickers
+from data.universe import universe_pool, universe_tickers
+
+# Lets configs list a pool's tickers: `tickers: ${universe_pool:etfs_eur,train}`
+omegaconf.OmegaConf.register_new_resolver("universe_pool", universe_pool)
 
 
 @pydantic.dataclasses.dataclass

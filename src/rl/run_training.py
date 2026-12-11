@@ -27,7 +27,7 @@ from environment.utils import apply_transforms, get_observation_norm, load_obser
 from quant.baselines import evaluate_baselines
 
 
-@hydra.main(version_base=None, config_path="../cfg", config_name="rl_experiment")
+@hydra.main(version_base=None, config_path="../cfg", config_name="train_multi_etf")
 def main(cfg: omegaconf.DictConfig):
     """Wrapper to start the training and interact with hydra."""
     config = cast(TrainingConfigRunSchema, omegaconf.OmegaConf.to_object(cfg))
