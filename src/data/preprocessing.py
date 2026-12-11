@@ -65,13 +65,8 @@ def _add_date_features(dataframe: pd.DataFrame) -> pd.DataFrame:
     Returns:
         DataFrame containing the date features
     """
-    dataframe["day_of_week"] = dataframe["date"].dt.dayofweek
-    dataframe["day_of_month"] = dataframe["date"].dt.day
-    dataframe["day_of_year"] = dataframe["date"].dt.dayofyear
-    dataframe["month_of_year"] = dataframe["date"].dt.month
-    dataframe["is_first_day_of_month"] = dataframe["month_of_year"] != dataframe[
-        "month_of_year"
-    ].shift(1)
+    month = dataframe["date"].dt.month
+    dataframe["is_first_day_of_month"] = month != month.shift(1)
 
     return dataframe
 
