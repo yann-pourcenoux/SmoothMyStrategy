@@ -96,10 +96,6 @@ def collect_data(
         unit="step",
         leave=False,
     ):
-        # Stop the loop if reached the number of steps
-        if i == num_steps_per_episode:
-            break
-
         # Update weights of the inference policy
         collector.update_policy_weights_()
 
@@ -128,6 +124,10 @@ def collect_data(
             # have the same length
             average_reward_per_step = episode_rewards / episode_length
             metrics_history["train/average_reward_per_step"].append(average_reward_per_step)
+
+        # Stop before the collector steps the env for a batch that would be dropped
+        if i == num_steps_per_episode - 1:
+            break
 
     sampling_time = time.time() - sampling_start
     metrics_to_log = {k: sum(v) / len(v) for k, v in metrics_history.items()}
