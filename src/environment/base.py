@@ -89,9 +89,12 @@ class BaseTradingEnv(EnvBase):
             self._ticker_subsets = fixed_ticker_subsets(
                 self._pool_size, self._num_tickers, config.num_ticker_subsets
             )
-        # Fixed subset of the current episode; the next reset moves to the next one
-        self._subset = -1
-        # Indices into the pool of the tickers the current episode trades
+        # Fixed subset of the first batch element; element b trades the next b-th subset,
+        # and each reset moves on by the batch size
+        self._num_elements = self.batch_size.numel() if self.batch_size else 1
+        self._subset = -self._num_elements
+        # Indices into the pool of the tickers the current episode trades: [num_tickers],
+        # or [batch, num_tickers] with one fixed subset per batch element
         self._ticker_indices = self._ticker_subsets[0]
         self.technical_indicators = data_container._preprocessing_config.technical_indicators
 
@@ -188,8 +191,10 @@ class BaseTradingEnv(EnvBase):
             TensorDict, self.states_per_day[day].apply(lambda value: value[self._ticker_indices])
         )
         if batch_size:
-            for key, value in state.items():
-                state[key] = value.expand(batch_size + value.shape).contiguous()
+            # Tickers shared by the batch: copy them to every element
+            if self._ticker_indices.ndim == 1:
+                for key, value in state.items():
+                    state[key] = value.expand(batch_size + value.shape).contiguous()
             state.batch_size = batch_size
         return state
 
@@ -306,8 +311,11 @@ class BaseTradingEnv(EnvBase):
             draw = draw[: self._num_tickers].cpu()
             self._ticker_indices = torch.sort(draw).values
         else:
-            self._subset = (self._subset + 1) % len(self._ticker_subsets)
-            self._ticker_indices = self._ticker_subsets[self._subset]
+            self._subset = (self._subset + self._num_elements) % len(self._ticker_subsets)
+            elements = torch.arange(self._num_elements) if self.batch_size else torch.tensor(0)
+            self._ticker_indices = self._ticker_subsets[
+                (self._subset + elements) % len(self._ticker_subsets)
+            ]
         self._day = torch.tensor(self._start_day, dtype=torch.int32)
         out = self._get_state_of_day(self._day, self.batch_size)
 
@@ -392,28 +400,34 @@ class BaseTradingEnv(EnvBase):
 
     @property
     def num_ticker_subsets(self) -> int:
-        """Number of fixed ticker subsets; one rollout each covers them all."""
+        """Number of fixed ticker subsets; rollouts of all batch elements cover them."""
         return 1 if self._resample_tickers else len(self._ticker_subsets)
 
     @property
     def _tickers(self) -> np.ndarray:
-        """Tickers the current episode trades."""
-        return self._pool_tickers[self._ticker_indices.numpy()]
+        """Tickers the current episode trades, in its first batch element."""
+        return self._element_tickers(0)
 
-    def process_rollout(self, rollout: TensorDict) -> pd.DataFrame:
-        """Perform a rollout and return a DataFrame with the results."""
+    def _element_tickers(self, element: int) -> np.ndarray:
+        """Tickers one batch element of the current episode trades."""
+        indices = self._ticker_indices
+        if indices.ndim == 2:
+            indices = indices[element]
+        return self._pool_tickers[indices.numpy()]
+
+    def process_rollout(self, rollout: TensorDict, element: int = 0) -> pd.DataFrame:
+        """Return a DataFrame with the results of one batch element of a rollout."""
         num_steps = rollout.shape[-1]
 
         dates = self._dates[self._start_day : self._start_day + num_steps]
-        tickers = self._tickers
+        tickers = self._element_tickers(element)
 
-        # Take only the value for the first batch
-        close = rollout["adj_close"].cpu().numpy()[0]
-        num_shares_owned = rollout["num_shares_owned"].cpu().numpy()[0]
-        actions = rollout["action"].cpu().numpy()[0]
+        close = rollout["adj_close"].cpu().numpy()[element]
+        num_shares_owned = rollout["num_shares_owned"].cpu().numpy()[element]
+        actions = rollout["action"].cpu().numpy()[element]
 
-        cash = rollout["cash"].cpu().numpy()[0, :, 0]
-        deposit = rollout["deposit"].cpu().numpy()[0, :, 0]
+        cash = rollout["cash"].cpu().numpy()[element, :, 0]
+        deposit = rollout["deposit"].cpu().numpy()[element, :, 0]
 
         data = {
             "date": dates,
