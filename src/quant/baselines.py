@@ -5,6 +5,11 @@ action is target weight minus current weight, a fraction of portfolio value.
 """
 
 import dataclasses
+import fcntl
+import glob
+import hashlib
+import json
+import os
 
 import hydra
 import torch
@@ -12,7 +17,9 @@ from tensordict import TensorDict
 from torch import nn
 
 from config.evaluation import EvaluationConfigSchema
+from data.constants import _repository_path
 from data.container import DataContainer
+from data.download import manifest_path
 from environment.utils import apply_transforms
 from evaluation.evaluate import evaluate
 
@@ -27,6 +34,8 @@ BASELINES = [
     "trend_monthly",
     "momentum_top3_monthly",
 ]
+# Delete this folder to force the baselines to be recomputed
+CACHE_DIR = os.path.join(_repository_path, "outputs", "baselines")
 
 
 class TargetWeightBaseline(nn.Module):
@@ -80,6 +89,9 @@ def evaluate_baselines(
 ) -> dict[str, float]:
     """Evaluate every baseline on the evaluation split.
 
+    The result is cached in CACHE_DIR, keyed by the evaluation config, the price store's
+    manifest and the source code, so the seeds of a comparison compute it once.
+
     Returns:
         Metrics keyed ``baseline/<name>/<metric>``, e.g.
         ``baseline/equal_weight_monthly/excess_log_return_ann``. Empty for envs other
@@ -87,6 +99,34 @@ def evaluate_baselines(
     """
     if not config.environment.env_class.endswith(".SignalActionEnv"):
         return {}
+    key = hashlib.sha256()
+    key.update(json.dumps(dataclasses.asdict(config), sort_keys=True, default=str).encode())
+    # The seed only matters through a random initial distribution
+    random_start = config.environment.random_initial_distribution is not None
+    key.update(str(seed if random_start else None).encode())
+    with open(manifest_path(config.loading.universe), "rb") as file:
+        key.update(file.read())
+    src = os.path.join(_repository_path, "src")
+    for path in sorted(glob.glob(f"{src}/**/*.py", recursive=True)):
+        with open(path, "rb") as file:
+            key.update(file.read())
+    path = os.path.join(CACHE_DIR, f"{key.hexdigest()}.json")
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    with open(f"{path}.lock", "w") as lock:
+        # Runs started together wait for the first one instead of all computing
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not os.path.exists(path):
+            metrics = _compute_baselines(config, seed, device)
+            with open(path, "w") as file:
+                json.dump(metrics, file)
+        with open(path) as file:
+            return json.load(file)
+
+
+def _compute_baselines(
+    config: EvaluationConfigSchema, seed: int, device: str | torch.device
+) -> dict[str, float]:
+    """Evaluate every baseline on the evaluation split, without the cache."""
     preprocessing = dataclasses.replace(
         config.preprocessing, technical_indicators=BASELINE_FEATURES
     )
@@ -103,5 +143,5 @@ def evaluate_baselines(
         baseline_metrics, _ = evaluate(env, TargetWeightBaseline(name), config)
         for key, value in baseline_metrics.items():
             if key.startswith("eval/"):
-                metrics[f"baseline/{name}/{key.removeprefix('eval/')}"] = value
+                metrics[f"baseline/{name}/{key.removeprefix('eval/')}"] = float(value)
     return metrics
