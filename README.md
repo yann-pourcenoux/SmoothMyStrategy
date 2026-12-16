@@ -2,13 +2,12 @@
 
 ## Description
 
-This project implements two distinct approaches to manage investment portfolios:
+This project compares methods for allocating a portfolio across ETFs, all on the same trading environment and evaluation protocol: time and ETF splits, fixed evaluation subsets, and rule-based baselines.
 
-1. **Quantitative (Quant) Approach**: A traditional quantitative strategy that uses statistical methods and financial models for portfolio evaluation and optimization. This approach is currently used for evaluation runs and performance analysis.
+- **Baselines** (`src/quant/`): rule-based strategies such as equal weight, inverse volatility and momentum. Every run is read against them.
+- **Learned methods** (`src/rl/`): SAC is the first one, chosen as a widely recognised starting point. More methods are planned, including other RL algorithms, direct optimisation of the portfolio return and our own designs (issue #105).
 
-2. **Reinforcement Learning (RL) Approach**: An advanced approach using Deep Learning and Reinforcement Learning with PyTorch to create autonomous trading agents that can learn optimal trading strategies through interaction with the market environment.
-
-The project combines both methodologies to provide comprehensive portfolio management solutions, with quant methods serving as a baseline for evaluation and RL methods exploring more sophisticated trading strategies.
+Shared pieces (environment, evaluation, baselines, `compare_configs`) are method-agnostic: any policy that writes an `action` can be evaluated and compared.
 
 **Scope:** a fixed universe of 100 EUR-traded ETFs available on Avanza (`src/data/universes/etfs_eur.yaml`). See [docs/etf-universe.md](docs/etf-universe.md) for the list and how it was chosen.
 
