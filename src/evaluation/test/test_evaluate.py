@@ -3,13 +3,16 @@
 import math
 import unittest
 
+import numpy as np
+import pandas as pd
+import pytest
 import torch
 
 from config.evaluation import EvaluationConfigSchema
 from environment.signal_action import SignalActionEnv
 from environment.test.utils import create_env
 from environment.utils import apply_transforms
-from evaluation.evaluate import evaluate
+from evaluation.evaluate import compute_eval_metrics, evaluate
 
 
 class TestEvaluate(unittest.TestCase):
@@ -46,6 +49,16 @@ class TestEvaluate(unittest.TestCase):
         assert [c for c in eval_df.columns if c.startswith("close_")] == [
             f"close_{t}" for t in resets[0]
         ]
+
+
+def test_sharpe_uses_trading_days():
+    """Sharpe annualises daily returns with 252 trading days, not 365."""
+    returns = pd.Series([0.01, -0.005, 0.002, 0.004, -0.001])
+    df = pd.DataFrame(
+        {"daily_returns": returns, "cash": 0.0, "close_A": 1.0, "num_shares_owned_A": 1.0}
+    )
+    expected = returns.mean() / returns.std() * np.sqrt(252)
+    assert compute_eval_metrics(df)["eval/sharpe_ratio"] == pytest.approx(expected)
 
 
 if __name__ == "__main__":

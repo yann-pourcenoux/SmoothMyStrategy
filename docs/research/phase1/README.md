@@ -25,7 +25,7 @@ The reference every Phase 2 and Phase 3 change must beat (issue #41).
   - Only 4 of 10 seeds end above 0.
 - **It does worse than the best simple baseline.** Top-3 cross-sectional momentum scores +0.029. The RL − momentum difference has a 95% CI of [-0.048, -0.004]. This is one comparison on validation, not a confirmed result.
 - **It trades enormously.** Annual turnover is about 89× the portfolio, against 1.6× for daily equal weight and 5.9× for monthly top-3 momentum. At 10 bps that is roughly 9% a year in costs, so with realistic costs this agent would lose heavily. It moves a lot of weight back and forth without being rewarded for it.
-- **Lower drawdown, a bit higher Sharpe.** Max drawdown is -0.28 against -0.35 for equal weight, and Sharpe is 0.92 against 0.85. That fits partial cash holdings, not stock-picking skill.
+- **Lower drawdown, a bit higher Sharpe.** Max drawdown is -0.28 against -0.35 for equal weight, and Sharpe is 0.92 against 0.85. That fits partial cash holdings, not stock-picking skill. (These Sharpe ratios were annualised with 365 periods, the quantstats default, before #101. With 252 trading days, multiply them by 0.83.)
 - **Learning curve.** The IQM across seeds stays below 0 until about epoch 14, then sits around 0 to +0.015 for epochs 15–23 before dropping back at epoch 24. Training longer might help a little; it is within noise.
 - **Picking the best epoch per seed on validation** gives an IQM of +0.050. That is optimistic selection on the validation split, not a result. It only shows how much a checkpoint rule could flatter the numbers.
 
