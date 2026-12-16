@@ -77,7 +77,8 @@ def compute_eval_metrics(df: pd.DataFrame) -> dict[str, float]:
     """
     daily_returns = df["daily_returns"]
     metrics_to_log = {
-        "eval/sharpe_ratio": qs.stats.sharpe(daily_returns),
+        # Trading-day returns; quantstats defaults to 365 periods a year
+        "eval/sharpe_ratio": qs.stats.sharpe(daily_returns, periods=252),
         "eval/max_drawdown": qs.stats.max_drawdown(daily_returns),
         "eval/turnover": compute_turnover(df),
     }
