@@ -1,6 +1,7 @@
 """Module to evaluate an agent or algorithm."""
 
 import contextlib
+import math
 import time
 from collections.abc import Callable
 
@@ -91,7 +92,10 @@ def evaluate(
     policy: Callable | torch.nn.Module,
     config: EvaluationConfigSchema,
 ) -> tuple[dict[str, float], pd.DataFrame]:
-    """Roll out once per fixed ticker subset of the env and average the metrics.
+    """Roll out every fixed ticker subset of the env and average the metrics.
+
+    Batch element b of the env trades its own subset, so an env with one element per
+    subset covers them all in a single rollout.
 
     Args:
         eval_env (EnvBase): Environment to evaluate.
@@ -103,14 +107,20 @@ def evaluate(
             interquartile mean of the excess return, and the first subset's DataFrame.
     """
     eval_start = time.time()
-    subset_metrics, eval_dfs = [], []
-    for _ in range(eval_env.num_ticker_subsets):
+    subset_metrics: list[dict[str, float]] = []
+    eval_dfs: list[pd.DataFrame] = []
+    num_subsets = eval_env.num_ticker_subsets
+    num_elements = eval_env.batch_size.numel()
+    for _ in range(math.ceil(num_subsets / num_elements)):
         eval_rollout = rollout(eval_env, policy, config)
         # Process now: the env's tickers change at the next reset
-        eval_df = eval_env.process_rollout(eval_rollout)
-        eval_df["daily_returns"] = compute_daily_returns(eval_df)
-        subset_metrics.append(compute_rl_eval_metrics(eval_rollout) | compute_eval_metrics(eval_df))
-        eval_dfs.append(eval_df)
+        for element in range(min(num_elements, num_subsets - len(eval_dfs))):
+            eval_df = eval_env.process_rollout(eval_rollout, element)
+            eval_df["daily_returns"] = compute_daily_returns(eval_df)
+            subset_metrics.append(
+                compute_rl_eval_metrics(eval_rollout[element]) | compute_eval_metrics(eval_df)
+            )
+            eval_dfs.append(eval_df)
 
     metrics = pd.DataFrame(subset_metrics)
     metrics_to_log = metrics.mean().to_dict()

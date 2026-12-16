@@ -51,6 +51,31 @@ class TestEvaluate(unittest.TestCase):
         ]
 
 
+def test_batched_subsets_match_one_by_one():
+    """An env with one batch element per subset gives the same metrics in one
+    rollout."""
+
+    def rebalance(tensordict):
+        # Trade towards 40% per ETF, so the metrics depend on each subset's prices
+        return tensordict.set("action", 0.4 - tensordict["weights"][..., :-1])
+
+    metrics = {}
+    for batch_size in (1, 3):
+        env = apply_transforms(
+            create_env(
+                SignalActionEnv,
+                batch_size=batch_size,
+                tickers=["EUNK.DE", "EXS1.DE", "IS3N.DE", "SXR8.DE"],
+                num_tickers_per_episode=2,
+                num_ticker_subsets=3,
+            )
+        )
+        metrics[batch_size], _ = evaluate(env, rebalance, EvaluationConfigSchema())
+    for key, value in metrics[1].items():
+        if not key.startswith("timer"):
+            assert metrics[3][key] == pytest.approx(value, rel=1e-5), key
+
+
 def test_sharpe_uses_trading_days():
     """Sharpe annualises daily returns with 252 trading days, not 365."""
     returns = pd.Series([0.01, -0.005, 0.002, 0.004, -0.001])

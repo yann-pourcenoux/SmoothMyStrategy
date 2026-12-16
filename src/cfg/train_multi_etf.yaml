@@ -53,6 +53,8 @@ evaluation:
     _target_: environment.utils.create_env
     env_class: environment.signal_action.SignalActionEnv
     num_tickers_per_episode: 10
+    # One batch element per fixed ticker subset: a single rollout evaluates them all
+    batch_size: ${evaluation.environment.num_ticker_subsets}
     start_date: 2018-10-01
     end_date: 2021-12-31
     cash: ${training.environment.cash}
