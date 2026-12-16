@@ -6,6 +6,7 @@ import pytest
 import torch
 from tensordict import TensorDict
 
+import quant.baselines
 from config.data import DataLoaderConfigSchema, DataPreprocessingConfigSchema
 from config.environment import EnvironmentConfigSchema
 from config.evaluation import EvaluationConfigSchema
@@ -57,8 +58,9 @@ def test_unknown_baseline() -> None:
         TargetWeightBaseline("magic")
 
 
-def test_evaluate_baselines() -> None:
+def test_evaluate_baselines(tmp_path, monkeypatch) -> None:
     """Every baseline runs on the eval split; daily equal weight is the benchmark."""
+    monkeypatch.setattr(quant.baselines, "CACHE_DIR", str(tmp_path))
     start, end = "2023-01-01", "2023-06-01"
     config = EvaluationConfigSchema(
         loading=DataLoaderConfigSchema(tickers=["EUNK.DE", "SXR8.DE"]),
@@ -77,3 +79,10 @@ def test_evaluate_baselines() -> None:
         assert math.isfinite(metrics[f"baseline/{name}/excess_log_return_ann"]), name
     # Rebalancing daily to equal weight without costs is the reward benchmark
     assert abs(metrics["baseline/equal_weight_daily/excess_log_return_ann"]) < 1e-4
+
+    # Another seed reads the same result from the cache, without recomputing it
+    def fail(*args):
+        raise AssertionError("baselines recomputed")
+
+    monkeypatch.setattr(quant.baselines, "_compute_baselines", fail)
+    assert evaluate_baselines(config, seed=1, device="cpu") == metrics

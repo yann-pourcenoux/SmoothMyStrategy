@@ -88,6 +88,8 @@ Execution assumption: the observation for day t includes day t's `adj_close`, an
 
 The reward is the daily log return in excess of a daily-rebalanced equal-weight portfolio of the episode's ETFs, so 0 means "as good as equal weight". Decide on `eval/excess_log_return_ann`, the annualised mean reward. Read `eval/sharpe_ratio`, `eval/max_drawdown` and `eval/turnover` alongside it: Sharpe alone rewards sitting in cash. Transaction costs paid equal turnover times `environment.transaction_cost_bps`, which defaults to 0 (free trades) until a first baseline exists; set it, for example to 10, for realistic runs.
 
+Each run also logs the rule-based baselines (`baseline/<name>/<metric>`) on the same evaluation split. They are computed once per evaluation config and cached in `outputs/baselines/`, keyed by that config, the price store's manifest and the source code. Delete that folder to force a recompute.
+
 ## Data splits
 
 Every run uses fixed time splits (`SPLITS` in `src/config/run.py`), with a gap of about 3 months between them:
