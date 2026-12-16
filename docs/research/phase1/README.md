@@ -4,7 +4,7 @@ The reference every Phase 2 and Phase 3 change must beat (issue #41).
 
 ## Setup
 
-- **Config:** `train_multi_etf` at commit `7b16c22`, unchanged.
+- **Config:** `train_multi_etf` at commit `9bddee4`, unchanged.
   - Train pool of 45 ETFs over the train split (2010-01-01 to 2018-06-30), in 504-day episodes of 5 ETFs.
   - Features `log_return_1..9`; fixed alpha 0.05; learning rates 3e-4.
   - 25 epochs of 1000 updates.
