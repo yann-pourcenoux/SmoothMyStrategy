@@ -91,7 +91,7 @@ def _apply_transform_observation(env: BaseTradingEnv) -> TransformedEnv:
 
 
 def _apply_transforms(env: EnvBase) -> TransformedEnv:
-    """Apply the necessary transforms to train using SAC."""
+    """Apply the transforms that training and evaluation rely on."""
     transformed_env = TransformedEnv(
         base_env=env,
         transform=Compose(
@@ -106,7 +106,7 @@ def _apply_transforms(env: EnvBase) -> TransformedEnv:
 
 
 def apply_transforms(env: EnvBase) -> TransformedEnv:
-    """Get the environment to train using SAC."""
+    """Add the observation and bookkeeping transforms to a trading env."""
     env = _apply_transform_observation(env)
     env = _apply_transforms(env)
     return env
