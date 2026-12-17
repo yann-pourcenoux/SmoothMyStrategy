@@ -11,7 +11,13 @@ from torchrl.modules import ProbabilisticActor, ValueOperator
 from torchrl.modules.distributions import TanhNormal
 
 from config.rl import RLAgentConfigSchema
-from rl.models import MeanPoolConcat, PerETFActor, PerETFCritic, get_activation
+from rl.models import (
+    LayerNormNoAffine,
+    MeanPoolConcat,
+    PerETFActor,
+    PerETFCritic,
+    get_activation,
+)
 
 
 def make_sac_agent(
@@ -26,6 +32,9 @@ def make_sac_agent(
     if train_env.batch_size:
         action_spec = action_spec[(0,) * len(train_env.batch_size)]
     mlp_kwargs = {"activation_class": get_activation(config.activation)}
+    if config.layer_norm:
+        # Linear, LayerNorm, activation in every hidden layer of the actor and critic
+        mlp_kwargs["norm_class"] = LayerNormNoAffine
 
     # Define Actor Network
     actor_extractor = NormalParamExtractor(

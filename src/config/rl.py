@@ -19,6 +19,7 @@ class RLAgentConfigSchema(BaseAgentConfigSchema):
     default_policy_scale: float = 1.0
     scale_lb: float = 0.1
     activation: str = "relu"
+    layer_norm: bool = False
     model_path: str | None = None
 
 
@@ -27,6 +28,8 @@ class LossConfigSchema:
     """Configuration schema for the loss."""
 
     loss_function: str = "l2"
+    # Q-networks in the ensemble; the target takes their minimum
+    num_qvalue_nets: int = 2
     alpha_init: float = 0.05
     # Keep the entropy weight at alpha_init: a learned alpha collapsed towards 0 (#49)
     fixed_alpha: bool = True

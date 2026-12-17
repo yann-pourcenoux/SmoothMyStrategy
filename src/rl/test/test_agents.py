@@ -13,7 +13,7 @@ from environment.test.utils import create_env
 from environment.utils import apply_transforms, get_observation_norm, load_observation_norm
 from rl.agents import make_sac_agent
 from rl.losses import make_loss_module
-from rl.models import MeanPoolConcat, PerETFActor, PerETFCritic
+from rl.models import LayerNormNoAffine, MeanPoolConcat, PerETFActor, PerETFCritic
 
 TICKERS = ["SXR8.DE", "EUNK.DE", "IS3N.DE"]
 
@@ -54,6 +54,29 @@ class TestPerETFAgent(unittest.TestCase):
         assert not loss_module.log_alpha.requires_grad
         # train.train skips the alpha step when its loss has no gradient
         assert not loss_module._alpha_loss(torch.zeros(3)).requires_grad
+
+    def test_layer_norm_and_five_critics(self):
+        """layer_norm adds a LayerNorm to every hidden layer of the actor and critic,
+        and num_qvalue_nets=5 trains five Q-networks."""
+        model, _ = make_sac_agent(
+            self.env,
+            _make_env(TICKERS),
+            RLAgentConfigSchema(hidden_sizes=(8, 8), layer_norm=True),
+            device="cpu",
+        )
+        for net, expected in ((model[0], 2), (model[1], 2)):
+            norms = [m for m in net.modules() if isinstance(m, LayerNormNoAffine)]
+            assert len(norms) == expected
+        hidden = torch.randn(4, 8) * 10 + 3
+        normalised = LayerNormNoAffine()(hidden)
+        torch.testing.assert_close(normalised.mean(-1), torch.zeros(4), atol=1e-5, rtol=0)
+
+        loss_module, _ = make_loss_module(model, LossConfigSchema(num_qvalue_nets=5))
+        assert loss_module.qvalue_network_params.batch_size == torch.Size([5])
+        td = self.env.rollout(5, model[0]).reshape(-1)
+        losses = loss_module(td)
+        losses["loss_qvalue"].backward()
+        assert all(p.grad is not None for p in loss_module.qvalue_network_params.values(True, True))
 
     def test_permuting_etfs(self):
         """Permuting the ETFs permutes the actions and leaves the Q-value unchanged."""
