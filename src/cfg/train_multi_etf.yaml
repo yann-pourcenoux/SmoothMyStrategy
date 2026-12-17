@@ -19,6 +19,10 @@ training:
       - log_return_7
       - log_return_8
       - log_return_9
+      # Cross-sectional momentum across the episode's ETFs, the Phase 2 winner (#63)
+      - xs_scaled_return_21_63
+      - xs_scaled_return_63_126
+      - xs_scaled_return_126_252
     start_date: ${training.environment.start_date}
     end_date: ${training.environment.end_date}
   environment:
