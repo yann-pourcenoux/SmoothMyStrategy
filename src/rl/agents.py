@@ -12,6 +12,7 @@ from torchrl.modules.distributions import TanhNormal
 
 from config.rl import RLAgentConfigSchema
 from rl.models import (
+    AttentionMixer,
     LayerNormNoAffine,
     MeanPoolConcat,
     PerETFActor,
@@ -32,6 +33,9 @@ def make_sac_agent(
     if train_env.batch_size:
         action_spec = action_spec[(0,) * len(train_env.batch_size)]
     mlp_kwargs = {"activation_class": get_activation(config.activation)}
+    if config.mixer not in ("mean_pool", "attention"):
+        raise ValueError(f"Unknown mixer {config.mixer!r}: use 'mean_pool' or 'attention'")
+    attention = config.mixer == "attention"
     if config.layer_norm:
         # Linear, LayerNorm, activation in every hidden layer of the actor and critic
         mlp_kwargs["norm_class"] = LayerNormNoAffine
@@ -45,7 +49,10 @@ def make_sac_agent(
     actor_module = TensorDictSequential(
         TensorDictModule(
             PerETFActor(
-                nn.Identity(), MeanPoolConcat(), num_cells=config.hidden_sizes, **mlp_kwargs
+                nn.Identity(),
+                AttentionMixer() if attention else MeanPoolConcat(),
+                num_cells=config.hidden_sizes,
+                **mlp_kwargs,
             ),
             in_keys=in_keys,
             out_keys=["params"],
@@ -71,7 +78,12 @@ def make_sac_agent(
     # Define Critic Network
     qvalue = ValueOperator(
         in_keys=in_keys + ["action"],
-        module=PerETFCritic(nn.Identity(), num_cells=config.hidden_sizes, **mlp_kwargs),
+        module=PerETFCritic(
+            nn.Identity(),
+            num_cells=config.hidden_sizes,
+            mixer=AttentionMixer() if attention else None,
+            **mlp_kwargs,
+        ),
     )
 
     model = nn.ModuleList([actor, qvalue]).to(device)

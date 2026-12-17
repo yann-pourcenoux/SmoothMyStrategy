@@ -47,6 +47,29 @@ class MeanPoolConcat(nn.Module):
         return torch.cat([h, context.expand(*h.shape[:-1], -1)], dim=-1)
 
 
+class AttentionMixer(nn.Module):
+    """Mixer letting each ETF attend to the others and to a cash token.
+
+    ``[..., N, D]`` and ``[..., 1]`` -> ``[..., N, d_model]``. Self-attention without a
+    positional encoding keeps it permutation-equivariant over ETFs and fits any N. The
+    cash token carries the cash weight and is dropped from the output.
+    """
+
+    def __init__(self, d_model: int = 64, num_heads: int = 4, num_layers: int = 1):
+        super().__init__()
+        self.embed = nn.LazyLinear(d_model)
+        self.cash_embed = nn.Linear(1, d_model)
+        layer = nn.TransformerEncoderLayer(
+            d_model, num_heads, dim_feedforward=2 * d_model, dropout=0.0, batch_first=True
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers, enable_nested_tensor=False)
+
+    def forward(self, h: Tensor, cash: Tensor) -> Tensor:
+        tokens = torch.cat([self.embed(h), self.cash_embed(cash).unsqueeze(-2)], dim=-2)
+        mixed = self.encoder(tokens.reshape(-1, *tokens.shape[-2:])).reshape(tokens.shape)
+        return mixed[..., :-1, :]
+
+
 class PerETFActor(nn.Module):
     """Actor sharing one network across ETFs, so it fits any ETF set, order and count.
 
@@ -80,15 +103,21 @@ class PerETFCritic(nn.Module):
 
     Args:
         encoder: Per-ETF encoder of the features, ``[..., N, F] -> [..., N, D]``.
+        mixer: Optional mixer across ETFs of (encoding, weight, action), called with the
+            cash weight before the per-ETF MLP.
     """
 
-    def __init__(self, encoder: nn.Module, num_cells, **mlp_kwargs):
+    def __init__(self, encoder: nn.Module, num_cells, mixer: nn.Module | None = None, **mlp_kwargs):
         super().__init__()
         self.encoder = encoder
+        self.mixer = mixer
         self.per_etf = MLP(num_cells=num_cells[:-1], out_features=num_cells[-1], **mlp_kwargs)
         self.head = MLP(num_cells=num_cells[-1:], out_features=1, **mlp_kwargs)
 
     def forward(self, features: Tensor, weights: Tensor, action: Tensor) -> Tensor:
         h, cash = _per_etf_inputs(self.encoder(features), weights)
-        per_etf = self.per_etf(torch.cat([h, action[..., None]], dim=-1))
+        x = torch.cat([h, action[..., None]], dim=-1)
+        if self.mixer is not None:
+            x = self.mixer(x, cash)
+        per_etf = self.per_etf(x)
         return self.head(torch.cat([per_etf.mean(dim=-2), cash], dim=-1))
