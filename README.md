@@ -135,6 +135,16 @@ run_testing --config-name=xxx
 
 Don't forget top provide the `agent.model_path` element of the config.
 
+## Evaluate a seed ensemble
+
+To evaluate the mean action of actors trained with different seeds, run:
+
+```shell
+uv run python -m evaluation.ensemble train_multi_etf seed_0/model.pth seed_1/model.pth ...
+```
+
+It prints the metrics on the config's evaluation split. Each actor sees the features normalised with the statistics saved with it.
+
 ## Which features the actor uses
 
 To see which observation features a saved actor relies on, run:
