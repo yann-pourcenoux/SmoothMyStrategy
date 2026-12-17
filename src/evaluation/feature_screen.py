@@ -34,6 +34,8 @@ REGISTRY_FEATURES = SCREENED_REGISTRY_FEATURES + [
     "stale",
     "drawdown_252",
     "garman_klass_ratio",
+    "beta_ew_63",
+    "corr_ew_63",
 ]
 N_FOLDS = 5
 RIDGE = 0.1  # penalty per training row on cross-sectional z-scores; shortcut: not tuned
@@ -47,11 +49,9 @@ def load_panel() -> pd.DataFrame:
     split, as a frame indexed by date with (column, ticker) columns."""
     last = SPLITS["train"][1]
     config = DataLoaderConfigSchema(universe=UNIVERSE, tickers=universe_pool(UNIVERSE, "train"))
-    generator = FeatureGenerator()
-    frames = [
-        generator.generate_features(df[df["date"] <= last].copy(), REGISTRY_FEATURES)
-        for df in load_data(config)
-    ]
+    frames = [df[df["date"] <= last].copy() for df in load_data(config)]
+    generator = FeatureGenerator(FeatureGenerator.equal_weight_returns(frames))
+    frames = [generator.generate_features(df, REGISTRY_FEATURES) for df in frames]
     return pd.concat(frames).set_index(["date", "ticker"]).unstack("ticker")
 
 
@@ -70,16 +70,12 @@ def candidate_features(panel: pd.DataFrame) -> dict[str, pd.DataFrame]:
     features["log_volatility_21"] = np.log(panel["volatility_21"])
     features["log_volatility_63"] = np.log(panel["volatility_63"])
     features["vol_term_21_252"] = np.log(panel["volatility_21"] / panel["volatility_252"])
-    returns = np.log(panel["adj_close"]).diff()
     features["drawdown_252"] = panel["drawdown_252"]
     features["stale_share_21"] = panel["stale"].rolling(21).mean()
     features["garman_klass_ratio"] = panel["garman_klass_ratio"]
     # Pool-wide equal weight stands in for the episode's equal weight
-    equal_weight = returns.mean(axis=1)
-    features["beta_ew_63"] = (
-        returns.rolling(63).cov(equal_weight).div(equal_weight.rolling(63).var(), axis=0)
-    )
-    features["corr_ew_63"] = returns.rolling(63).corr(equal_weight)
+    features["beta_ew_63"] = panel["beta_ew_63"]
+    features["corr_ew_63"] = panel["corr_ew_63"]
     # Zero volatility or range (long stale runs) gives log 0: treat as missing
     return {name: f.replace([np.inf, -np.inf], np.nan) for name, f in features.items()}
 

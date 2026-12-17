@@ -207,6 +207,38 @@ def test_drawdown_and_garman_klass_no_look_ahead() -> None:
         np.testing.assert_allclose(truncated.loc[t, names], full.loc[t, names])
 
 
+def test_beta_and_corr_to_equal_weight() -> None:
+    """beta_ew and corr_ew are rolling beta and correlation to the pool's equal
+    weight."""
+    rng = np.random.default_rng(2)
+    dates = pd.date_range("2020-01-01", periods=150)
+    frames = [
+        pd.DataFrame(
+            {"date": dates, "adj_close": 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 150)))}
+        )
+        for _ in range(3)
+    ]
+    # A ticker listed later only enters the equal weight from its listing
+    frames[2] = frames[2].iloc[50:].reset_index(drop=True)
+    equal_weight = FeatureGenerator.equal_weight_returns(frames)
+    returns = pd.concat(
+        [np.log(f.set_index("date")["adj_close"]).diff() for f in frames], axis=1, keys=range(3)
+    )
+    pd.testing.assert_series_equal(equal_weight, returns.mean(axis=1), check_names=False)
+
+    names = ["beta_ew_21", "corr_ew_21"]
+    late = FeatureGenerator(equal_weight).generate_features(frames[2].copy(), names)
+    r, e = returns[2].iloc[50:].to_numpy(), equal_weight.iloc[50:].to_numpy()
+    window = slice(len(r) - 21, len(r))
+    expected_beta = np.cov(r[window], e[window])[0, 1] / np.var(e[window], ddof=1)
+    np.testing.assert_allclose(late["beta_ew_21"].iloc[-1], expected_beta)
+    np.testing.assert_allclose(late["corr_ew_21"].iloc[-1], np.corrcoef(r[window], e[window])[0, 1])
+    assert late[names].first_valid_index() == 21  # 21 returns after the listing day
+
+    with pytest.raises(ValueError, match="equal-weight returns"):
+        FeatureGenerator().generate_features(frames[0].copy(), names)
+
+
 def test_stale() -> None:
     """Stale is 1.0 on zero-volume, high == low and forward-filled days, else 0.0."""
     prices = pd.DataFrame(

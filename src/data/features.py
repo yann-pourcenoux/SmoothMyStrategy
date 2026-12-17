@@ -24,11 +24,19 @@ class FeatureGenerator:
         r"^stale$": ("stale", []),
         r"^drawdown_(\d+)$": ("drawdown", ["window"]),
         r"^garman_klass_ratio$": ("garman_klass_ratio", []),
+        r"^beta_ew_(\d+)$": ("beta_ew", ["window"]),
+        r"^corr_ew_(\d+)$": ("corr_ew", ["window"]),
         # Add more patterns as needed
     }
 
-    def __init__(self):
-        """Initialize the feature generator with available feature functions."""
+    def __init__(self, equal_weight: pd.Series | None = None):
+        """Initialize the feature generator with available feature functions.
+
+        Args:
+            equal_weight: Daily log return of the pool's equal-weight portfolio, indexed
+                by date (see equal_weight_returns). Needed by beta_ew and corr_ew.
+        """
+        self._equal_weight = equal_weight
         self.feature_functions: dict[str, Callable] = {
             "log_return": self._generate_log_return,
             "return": self._generate_return,
@@ -37,6 +45,8 @@ class FeatureGenerator:
             "stale": self._generate_stale,
             "drawdown": self._generate_drawdown,
             "garman_klass_ratio": self._generate_garman_klass_ratio,
+            "beta_ew": self._generate_beta_ew,
+            "corr_ew": self._generate_corr_ew,
             # Add more feature functions as needed
         }
 
@@ -178,6 +188,55 @@ class FeatureGenerator:
             Series of 1.0 on stale days, else 0.0
         """
         return ((data["volume"] == 0) | (data["high"] == data["low"])).astype(float)
+
+    @staticmethod
+    def equal_weight_returns(frames: list[pd.DataFrame]) -> pd.Series:
+        """Return the mean daily log return across the tickers' frames on each date.
+
+        Args:
+            frames: One DataFrame per ticker, with date and adj_close columns
+
+        Returns:
+            Series indexed by date
+        """
+        returns = [
+            pd.Series(np.log(frame["adj_close"]).diff().to_numpy(), index=frame["date"])
+            for frame in frames
+        ]
+        return pd.concat(returns, axis=1).mean(axis=1)
+
+    def _returns_and_equal_weight(self, data: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+        """Daily log returns of the ticker and of the pool's equal weight, aligned."""
+        if self._equal_weight is None:
+            raise ValueError("beta_ew and corr_ew need the pool's equal-weight returns")
+        equal_weight = self._equal_weight.reindex(data["date"]).to_numpy()
+        return self._generate_log_return(data, 1), pd.Series(equal_weight, index=data.index)
+
+    def _generate_beta_ew(self, data: pd.DataFrame, window: int) -> pd.Series:
+        """Generate the rolling beta of the ticker to the pool's equal weight.
+
+        Args:
+            data: DataFrame containing price data
+            window: Number of daily returns in the window
+
+        Returns:
+            Series containing cov(r, r_EW) / var(r_EW) over the window
+        """
+        returns, equal_weight = self._returns_and_equal_weight(data)
+        return returns.rolling(window).cov(equal_weight) / equal_weight.rolling(window).var()
+
+    def _generate_corr_ew(self, data: pd.DataFrame, window: int) -> pd.Series:
+        """Generate the rolling correlation of the ticker with the pool's equal weight.
+
+        Args:
+            data: DataFrame containing price data
+            window: Number of daily returns in the window
+
+        Returns:
+            Series containing corr(r, r_EW) over the window
+        """
+        returns, equal_weight = self._returns_and_equal_weight(data)
+        return returns.rolling(window).corr(equal_weight)
 
     def generate_features(self, data: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
         """Generate all specified features from the input data.
