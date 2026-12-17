@@ -16,6 +16,14 @@ def get_activation(activation):
         raise NotImplementedError
 
 
+class LayerNormNoAffine(nn.Module):
+    """LayerNorm over the last dim without a learned scale and shift, so it fits any
+    layer width; the next linear layer can rescale."""
+
+    def forward(self, x: Tensor) -> Tensor:
+        return nn.functional.layer_norm(x, x.shape[-1:])
+
+
 def _per_etf_inputs(features: Tensor, weights: Tensor) -> tuple[Tensor, Tensor]:
     """Add each ETF's portfolio weight to its features; return them and the cash weight.
 

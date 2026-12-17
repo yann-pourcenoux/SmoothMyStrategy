@@ -12,7 +12,7 @@ def make_loss_module(model, config: LossConfigSchema) -> tuple[SACLoss, SoftUpda
     loss_module = SACLoss(
         actor_network=model[0],
         qvalue_network=model[1],
-        num_qvalue_nets=2,
+        num_qvalue_nets=config.num_qvalue_nets,
         loss_function=config.loss_function,
         delay_actor=False,
         delay_qvalue=True,
