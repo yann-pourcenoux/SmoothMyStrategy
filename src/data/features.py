@@ -22,6 +22,8 @@ class FeatureGenerator:
         r"^volatility_(\d+)$": ("volatility", ["shift"]),
         r"^scaled_return_(\d+)_(\d+)$": ("scaled_return", ["start", "end"]),
         r"^stale$": ("stale", []),
+        r"^drawdown_(\d+)$": ("drawdown", ["window"]),
+        r"^garman_klass_ratio$": ("garman_klass_ratio", []),
         # Add more patterns as needed
     }
 
@@ -33,6 +35,8 @@ class FeatureGenerator:
             "volatility": self._generate_volatility,
             "scaled_return": self._generate_scaled_return,
             "stale": self._generate_stale,
+            "drawdown": self._generate_drawdown,
+            "garman_klass_ratio": self._generate_garman_klass_ratio,
             # Add more feature functions as needed
         }
 
@@ -117,9 +121,50 @@ class FeatureGenerator:
         Returns:
             Series containing the scaled segment returns
         """
-        sigma = self._generate_log_return(data, 1).ewm(span=60, min_periods=60).std()
         segment = self._generate_log_return(data, end - start).shift(start)
-        return (segment / (sigma * np.sqrt(end - start))).clip(-5, 5)
+        return (segment / (self._ewma_volatility(data) * np.sqrt(end - start))).clip(-5, 5)
+
+    def _ewma_volatility(self, data: pd.DataFrame) -> pd.Series:
+        """EWMA std (span 60, at least 60 returns) of daily log returns up to t."""
+        return self._generate_log_return(data, 1).ewm(span=60, min_periods=60).std()
+
+    def _generate_drawdown(self, data: pd.DataFrame, window: int) -> pd.Series:
+        """Generate the volatility-scaled drawdown from the high of the last days.
+
+        (p_t - max of p over the last ``window`` days, today included) / (sigma_t *
+        sqrt(252)), with p the log adj_close and sigma_t as in scaled_return. It is 0 at
+        a new high and negative below it.
+
+        Args:
+            data: DataFrame containing price data
+            window: Number of days, today included, the high is taken over
+
+        Returns:
+            Series containing the scaled drawdowns
+        """
+        log_price = np.log(data["adj_close"])
+        drawdown = log_price - log_price.rolling(window).max()
+        return drawdown / (self._ewma_volatility(data) * np.sqrt(252))
+
+    def _generate_garman_klass_ratio(self, data: pd.DataFrame) -> pd.Series:
+        """Generate the log ratio of range-based to close-to-close volatility.
+
+        The Garman-Klass daily variance 0.5 ln(H/L)^2 - (2 ln 2 - 1) ln(C/O)^2 is
+        averaged by an EWMA of span 21; the ratio is its square root over sigma_t of
+        scaled_return. High, low and open are on adj_close's adjusted basis (loader).
+
+        Args:
+            data: DataFrame containing price data
+
+        Returns:
+            Series containing the log volatility ratios; NaN where either is 0
+        """
+        garman_klass = 0.5 * np.log(data["high"] / data["low"]) ** 2 - (2 * np.log(2) - 1) * (
+            np.log(data["adj_close"] / data["open"]) ** 2
+        )
+        ratio = np.sqrt(garman_klass.ewm(span=21).mean()) / self._ewma_volatility(data)
+        # A volatility of 0 (long stale runs) gives log 0 or a division by 0
+        return np.log(ratio).replace([np.inf, -np.inf], np.nan)
 
     def _generate_stale(self, data: pd.DataFrame) -> pd.Series:
         """Flag days whose quote did not move: no volume, or high equal to low.

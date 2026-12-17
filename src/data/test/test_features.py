@@ -158,6 +158,55 @@ def test_scaled_return_no_look_ahead() -> None:
         np.testing.assert_allclose(truncated.loc[t, names], full.loc[t, names])
 
 
+def _ohlc_walk(n: int = 400) -> pd.DataFrame:
+    """Random walk with an open, high and low around each close."""
+    data = _random_walk(n)
+    rng = np.random.default_rng(1)
+    data["open"] = data["adj_close"] * np.exp(rng.normal(0, 0.005, n))
+    spread = np.exp(np.abs(rng.normal(0, 0.005, n)))
+    data["high"] = data[["open", "adj_close"]].max(axis=1) * spread
+    data["low"] = data[["open", "adj_close"]].min(axis=1) / spread
+    return data
+
+
+def test_drawdown() -> None:
+    """Drawdown is (p_t - max p over the window) / (sigma_t sqrt(252)), 0 at a high."""
+    data = _ohlc_walk()
+    features = FeatureGenerator().generate_features(data.copy(), ["drawdown_252"])
+    log_prices = np.log(data["adj_close"])
+    sigma = log_prices.diff().ewm(span=60, min_periods=60).std()
+    expected = (log_prices - log_prices.rolling(252).max()) / (sigma * np.sqrt(252))
+    np.testing.assert_allclose(features["drawdown_252"].values, expected.values)
+    assert features["drawdown_252"].first_valid_index() == 251
+    assert (features["drawdown_252"].dropna() <= 0).all()
+
+
+def test_garman_klass_ratio() -> None:
+    """The ratio is log(sqrt(EWMA_21 of the Garman-Klass variance) / sigma_t)."""
+    data = _ohlc_walk()
+    features = FeatureGenerator().generate_features(data.copy(), ["garman_klass_ratio"])
+    log_prices = np.log(data["adj_close"])
+    sigma = log_prices.diff().ewm(span=60, min_periods=60).std()
+    variance = (
+        0.5 * np.log(data["high"] / data["low"]) ** 2
+        - (2 * np.log(2) - 1) * np.log(data["adj_close"] / data["open"]) ** 2
+    )
+    expected = np.log(np.sqrt(variance.ewm(span=21).mean()) / sigma)
+    np.testing.assert_allclose(features["garman_klass_ratio"].values, expected.values)
+    assert np.isfinite(features["garman_klass_ratio"].iloc[60:]).all()
+
+
+def test_drawdown_and_garman_klass_no_look_ahead() -> None:
+    """The value at t is the same whether or not data after t is available."""
+    data = _ohlc_walk()
+    names = ["drawdown_252", "garman_klass_ratio"]
+    full = FeatureGenerator().generate_features(data.copy(), names)
+    for t in [260, 300, 399]:
+        truncated = FeatureGenerator().generate_features(data.iloc[: t + 1].copy(), names)
+        assert full.loc[t, names].notna().all()
+        np.testing.assert_allclose(truncated.loc[t, names], full.loc[t, names])
+
+
 def test_stale() -> None:
     """Stale is 1.0 on zero-volume, high == low and forward-filled days, else 0.0."""
     prices = pd.DataFrame(

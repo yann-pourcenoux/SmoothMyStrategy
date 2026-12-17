@@ -32,6 +32,8 @@ REGISTRY_FEATURES = SCREENED_REGISTRY_FEATURES + [
     "volatility_63",
     "volatility_252",
     "stale",
+    "drawdown_252",
+    "garman_klass_ratio",
 ]
 N_FOLDS = 5
 RIDGE = 0.1  # penalty per training row on cross-sectional z-scores; shortcut: not tuned
@@ -68,15 +70,10 @@ def candidate_features(panel: pd.DataFrame) -> dict[str, pd.DataFrame]:
     features["log_volatility_21"] = np.log(panel["volatility_21"])
     features["log_volatility_63"] = np.log(panel["volatility_63"])
     features["vol_term_21_252"] = np.log(panel["volatility_21"] / panel["volatility_252"])
-    log_price = np.log(panel["adj_close"])
-    returns = log_price.diff()
-    sigma = returns.ewm(span=60, min_periods=60).std()  # as in scaled_return
-    features["drawdown_252"] = (log_price - log_price.rolling(252).max()) / (sigma * np.sqrt(252))
+    returns = np.log(panel["adj_close"]).diff()
+    features["drawdown_252"] = panel["drawdown_252"]
     features["stale_share_21"] = panel["stale"].rolling(21).mean()
-    garman_klass = 0.5 * np.log(panel["high"] / panel["low"]) ** 2 - (2 * np.log(2) - 1) * (
-        np.log(panel["adj_close"] / panel["open"]) ** 2
-    )
-    features["garman_klass_ratio"] = np.log(np.sqrt(garman_klass.ewm(span=21).mean()) / sigma)
+    features["garman_klass_ratio"] = panel["garman_klass_ratio"]
     # Pool-wide equal weight stands in for the episode's equal weight
     equal_weight = returns.mean(axis=1)
     features["beta_ew_63"] = (
