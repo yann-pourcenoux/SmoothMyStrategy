@@ -20,6 +20,8 @@ class RLAgentConfigSchema(BaseAgentConfigSchema):
     scale_lb: float = 0.1
     activation: str = "relu"
     layer_norm: bool = False
+    # Mixer across ETFs: "mean_pool" (actor only) or "attention" (actor and critic)
+    mixer: str = "mean_pool"
     model_path: str | None = None
 
 

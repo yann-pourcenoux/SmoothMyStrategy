@@ -78,6 +78,45 @@ class TestPerETFAgent(unittest.TestCase):
         losses["loss_qvalue"].backward()
         assert all(p.grad is not None for p in loss_module.qvalue_network_params.values(True, True))
 
+    def test_attention_mixer(self):
+        """With the attention mixer the actor stays permutation-equivariant, the critic
+        invariant, both fit other ETF counts, and the SAC loss trains them."""
+        model, actor = make_sac_agent(
+            self.env,
+            _make_env(TICKERS),
+            RLAgentConfigSchema(hidden_sizes=(8, 8), mixer="attention"),
+            device="cpu",
+        )
+        model.eval()
+        td = self.env.rollout(5, actor)
+        td = td["next"].set("action", td["action"])
+        permutation = torch.tensor([2, 0, 1])
+        permuted = td.clone()
+        permuted["features"] = td["features"][..., permutation, :]
+        permuted["action"] = td["action"][..., permutation]
+        permuted["weights"] = td["weights"][..., torch.tensor([2, 0, 1, 3])]
+        with torch.no_grad(), set_exploration_type(ExplorationType.DETERMINISTIC):
+            torch.testing.assert_close(
+                actor(permuted.clone())["action"], actor(td.clone())["action"][..., permutation]
+            )
+            torch.testing.assert_close(
+                model[1](permuted)["state_action_value"], model[1](td.clone())["state_action_value"]
+            )
+            other = _make_env(["IS3N.DE"])
+            load_observation_norm(other, get_observation_norm(self.env))
+            assert other.rollout(3, actor)["action"].shape[-1] == 1
+
+        model.train()
+        loss_module, _ = make_loss_module(model, LossConfigSchema())
+        losses = loss_module(self.env.rollout(5, actor).reshape(-1))
+        (losses["loss_qvalue"] + losses["loss_actor"]).backward()
+        grads = [p.grad for p in loss_module.qvalue_network_params.values(True, True)]
+        assert all(g is not None and torch.isfinite(g).all() for g in grads)
+
+    def test_unknown_mixer(self):
+        with pytest.raises(ValueError, match="Unknown mixer"):
+            make_sac_agent(self.env, _make_env(TICKERS), RLAgentConfigSchema(mixer="gru"), "cpu")
+
     def test_permuting_etfs(self):
         """Permuting the ETFs permutes the actions and leaves the Q-value unchanged."""
         permutation = torch.tensor([2, 0, 1])
