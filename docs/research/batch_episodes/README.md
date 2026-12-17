@@ -31,6 +31,22 @@ More data per update makes the policy trade much less and lowers drawdowns, but 
 
 The rule fails, so the default stays at `batch_size=1`. The owner decides whether the turnover and drawdown gains justify switching anyway.
 
+## Follow-up: more updates per epoch
+
+The owner asked whether arm b's lower return was underfitting before deciding. Arm c tests it.
+
+- **Arm c:** `training.environment.batch_size=8 training.parameters.num_steps_per_epoch=4000 training.optimizer.T_max=400000`. The same commit and seeds as arms a and b.
+  - With 4000 updates per epoch, each transition gets about 500 updates.
+  - `T_max` scales with the updates, so the cosine learning rate decays the same way as in arm a.
+- **Excess return is worse, not better:** −0.043 against −0.016 for arm a. The difference is −0.027, 95% CI [−0.057, +0.003], P(C > A) = 0.4. Underfitting does not explain arm b's lower return.
+- **Turnover is the lowest so far:** 24× a year against 76×, a difference of −52 with CI [−66, −37].
+- **Net of 10 bps costs:** +0.026 against arm a, CI [−0.009, +0.061]. Against arm b: −0.003, CI [−0.037, +0.038].
+- **Cost:** epochs take 117 s against 41 s.
+
+**Owner decision (2026-12-17):** keep `batch_size=1` as the default and close #113. More episodes per epoch is the strongest lever on churn found so far, so revisit it once costs are turned on.
+
+To reproduce arm c's tables: `uv run python docs/research/batch_episodes/batch_analyse.py <dir>`, with `<dir>/a` linking to arm a and `<dir>/b` linking to arm c.
+
 ## Tables
 
 The tables below are the output of `batch_analyse.py`.
