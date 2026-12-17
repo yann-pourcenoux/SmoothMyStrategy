@@ -46,8 +46,10 @@ def _add_technical_indicators(
     Returns:
         Iterable[pd.DataFrame]: Iterable of pd.DataFrame.
     """
-    feature_generator = FeatureGenerator()
-    for stock_df in stock_df_iterator:
+    stock_dfs = list(stock_df_iterator)
+    # The equal-weight portfolio of the whole pool, for beta_ew and corr_ew
+    feature_generator = FeatureGenerator(FeatureGenerator.equal_weight_returns(stock_dfs))
+    for stock_df in stock_dfs:
         df = feature_generator.generate_features(stock_df, technical_indicators)
 
         df.reset_index(inplace=True)
