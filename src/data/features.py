@@ -252,7 +252,9 @@ class FeatureGenerator:
             ValueError: If an unknown feature is requested
         """
         for feature_name in feature_names:
-            func_name, params = self._parse_feature(feature_name)
+            # xs_<feature> stores <feature> under its own name; the env z-scores it
+            # across the episode's ETFs (environment.utils.cross_sectional_zscore)
+            func_name, params = self._parse_feature(feature_name.removeprefix("xs_"))
             if func_name not in self.feature_functions:
                 raise ValueError(f"Unknown feature function: {func_name}")
 

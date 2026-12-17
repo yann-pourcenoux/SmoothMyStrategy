@@ -2,8 +2,16 @@
 
 import hydra
 from tensordict import TensorDictBase
+from torch import Tensor
 from torchrl.envs import Compose, DoubleToFloat, EnvBase, TransformedEnv
-from torchrl.envs.transforms import InitTracker, RewardSum, Stack, StepCounter, VecNormV2
+from torchrl.envs.transforms import (
+    InitTracker,
+    RewardSum,
+    Stack,
+    StepCounter,
+    UnaryTransform,
+    VecNormV2,
+)
 
 from config.environment import EnvironmentConfigSchema
 from data.container import DataContainer
@@ -68,15 +76,25 @@ class FeatureVecNorm(VecNormV2):
         super()._stateful_update(self._per_etf(data))
 
 
+def cross_sectional_zscore(values: Tensor) -> Tensor:
+    """Z-score ``[..., num_tickers]`` across the tickers; 0 when they are all equal."""
+    centred = values - values.mean(-1, keepdim=True)
+    return centred / values.std(-1, correction=0, keepdim=True).clamp_min(1e-8)
+
+
 def _apply_transform_observation(env: BaseTradingEnv) -> TransformedEnv:
     """Build the per-ETF observation ``features``: ``[..., num_tickers, num_features]``.
 
     The portfolio ``weights`` (per-ETF shares then cash) stay unnormalised; the agent
     adds them to the features itself.
     """
+    # xs_ features are compared across the episode's ETFs, which change every episode
+    cross_sectional = [name for name in env.technical_indicators if name.startswith("xs_")]
+    zscore = [UnaryTransform(cross_sectional, cross_sectional, fn=cross_sectional_zscore)]
     transformed_env = TransformedEnv(
         base_env=env,
         transform=Compose(
+            *(zscore if cross_sectional else []),
             Stack(
                 in_keys=env.technical_indicators,
                 out_key="features",
