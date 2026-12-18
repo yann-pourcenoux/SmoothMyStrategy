@@ -126,3 +126,74 @@ Phase 2 rule (net excess CI above 0): FAIL; gross excess CI [-0.0326, 0.0138]
 |      22 |  0.0086 |    -0.0034 |      -0.0108 |               -0.0107 |
 |      23 |  0.0043 |     0.002  |      -0.0015 |               -0.0042 |
 |      24 |  0.0078 |    -0.0051 |      -0.0028 |               -0.0025 |
+
+## Step 3: attention mixer (#69)
+
+Step 2 of the roadmap, splitting the model into encoder, mixer and head, was done earlier (#90).
+
+**Arm** at commit `8f2995b`: `agent.mixer=attention` (#125). It replaces the mean-pool context with one self-attention layer over the ETF tokens plus a cash token: d_model 64, 4 heads, no positional encoding. The critic mixes its per-ETF inputs with its own attention layer.
+
+**Result: not adopted.**
+
+| B − A over 10 paired seeds | gross excess | net excess (10 bps) | turnover | seed std of excess |
+|---|---|---|---|---|
+| base (a) | | | | 0.040 |
+| attention | −0.003 [−0.033, +0.026] | +0.012 [−0.026, +0.048] | −15 [−24, −5] | 0.034 |
+
+- **The rule fails:** the net-excess CI includes 0, and the gross point estimate is slightly below the base.
+- **Turnover falls by a third** (47× to 32× a year), which is where the positive net point estimate comes from.
+- **Cost:** about 170 s per epoch against about 45 s, so each run takes 3.8× as long.
+- **Reading:** letting each ETF attend to the others adds nothing on top of the cross-sectional z-scores, which already give each ETF its rank in the episode. Given the cost, the mean-pool mixer stays.
+
+### Tables (step 3)
+
+The tables below are the output of `ablation_analyse.py`.
+
+#### Last epoch, mean over seeds
+
+| arm       |   eval/excess_log_return_ann |   net_excess |   eval/turnover |   eval/sharpe_ratio |   eval/max_drawdown |
+|:----------|-----------------------------:|-------------:|----------------:|--------------------:|--------------------:|
+| a         |                       0.0078 |      -0.0393 |         47.1099 |              0.834  |             -0.2551 |
+| attention |                       0.0046 |      -0.0276 |         32.1878 |              0.8231 |             -0.2615 |
+
+#### attention - a, paired over seeds (last epoch)
+
+|                            |   mean a |   mean attention |   mean diff |   CI low |   CI high |   P(better) |
+|:---------------------------|---------:|-----------------:|------------:|---------:|----------:|------------:|
+| eval/excess_log_return_ann |   0.0078 |           0.0046 |     -0.0031 |  -0.0328 |    0.0262 |         0.5 |
+| net_excess                 |  -0.0393 |          -0.0276 |      0.0118 |  -0.0256 |    0.0483 |         0.6 |
+| eval/turnover              |  47.1099 |          32.1878 |    -14.9221 | -24.3788 |   -5.4437 |         0.3 |
+| eval/sharpe_ratio          |   0.834  |           0.8231 |     -0.011  |  -0.2166 |    0.1791 |         0.7 |
+| eval/max_drawdown          |  -0.2551 |          -0.2615 |     -0.0064 |  -0.0586 |    0.0467 |         0.6 |
+
+Phase 2 rule (net excess CI above 0): FAIL; gross excess CI [-0.0328, 0.0262]
+
+#### Mean excess return per epoch over seeds
+
+|   epoch |       a |   attention |
+|--------:|--------:|------------:|
+|       0 | -0.0276 |     -0.0133 |
+|       1 | -0.0043 |     -0.0192 |
+|       2 |  0.001  |     -0.0232 |
+|       3 |  0.0042 |     -0.0088 |
+|       4 | -0.0068 |     -0.0172 |
+|       5 |  0.0108 |     -0.0132 |
+|       6 |  0.0054 |     -0.0092 |
+|       7 |  0.0116 |     -0.0008 |
+|       8 |  0.0227 |     -0.0019 |
+|       9 |  0.0135 |      0.0149 |
+|      10 |  0.013  |      0.0048 |
+|      11 |  0.0104 |      0.0055 |
+|      12 |  0.0154 |      0.012  |
+|      13 |  0.008  |      0.0051 |
+|      14 |  0.0083 |     -0.0029 |
+|      15 |  0.0073 |      0.0025 |
+|      16 |  0.0144 |      0.0038 |
+|      17 |  0.0104 |      0.0051 |
+|      18 |  0.0115 |      0.0011 |
+|      19 |  0.0074 |     -0.0149 |
+|      20 |  0.0101 |     -0.0087 |
+|      21 |  0.0049 |      0.0034 |
+|      22 |  0.0086 |      0.002  |
+|      23 |  0.0043 |      0.0015 |
+|      24 |  0.0078 |      0.0046 |
