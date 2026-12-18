@@ -197,3 +197,95 @@ Phase 2 rule (net excess CI above 0): FAIL; gross excess CI [-0.0328, 0.0262]
 |      22 |  0.0086 |      0.002  |
 |      23 |  0.0043 |      0.0015 |
 |      24 |  0.0078 |      0.0046 |
+
+## Step 4: time window (#70)
+
+**Arm** at commit `8f2995b`: the base features plus a 63-day window of volatility-scaled daily returns, `scaled_return_k_(k+1)` for k = 0..62, each (p_(t−k) − p_(t−k−1)) / σ_t. There are 75 features in all, and the per-ETF head MLP acts as the flat MLP encoder. A run stores only about 12.6k transitions, so the window goes through the feature pipeline, not the index gather #70 proposed (no code change; see the comment on #70).
+
+**Result: clearly worse.**
+
+| B − A over 10 paired seeds | gross excess | net excess (10 bps) | turnover | seed std of excess |
+|---|---|---|---|---|
+| base (a) | | | | 0.040 |
+| window63 | **−0.029 [−0.053, −0.003]** | **−0.054 [−0.084, −0.022]** | +26 [+17, +35] | 0.047 |
+
+- **The raw window hurts.** Gross and net excess are both lower with CIs below 0, and turnover rises from 47× to 73× a year. The agent reacts to the noise in the daily path.
+- **Cost:** about 75 s per epoch against 40 s.
+- **Answer to #70's question:** the raw path carries no information the agent can use beyond the handcrafted features.
+
+### Tables (step 4)
+
+The tables below are the output of `ablation_analyse.py`.
+
+#### Last epoch, mean over seeds
+
+| arm      |   eval/excess_log_return_ann |   net_excess |   eval/turnover |   eval/sharpe_ratio |   eval/max_drawdown |
+|:---------|-----------------------------:|-------------:|----------------:|--------------------:|--------------------:|
+| a        |                       0.0078 |      -0.0393 |         47.1099 |              0.834  |             -0.2551 |
+| window63 |                      -0.021  |      -0.0937 |         72.7887 |              0.7047 |             -0.2436 |
+
+#### window63 - a, paired over seeds (last epoch)
+
+|                            |   mean a |   mean window63 |   mean diff |   CI low |   CI high |   P(better) |
+|:---------------------------|---------:|----------------:|------------:|---------:|----------:|------------:|
+| eval/excess_log_return_ann |   0.0078 |         -0.021  |     -0.0287 |  -0.0531 |   -0.0029 |         0.3 |
+| net_excess                 |  -0.0393 |         -0.0937 |     -0.0544 |  -0.0838 |   -0.0224 |         0.3 |
+| eval/turnover              |  47.1099 |         72.7887 |     25.6788 |  17.4278 |   34.5895 |         1   |
+| eval/sharpe_ratio          |   0.834  |          0.7047 |     -0.1293 |  -0.3112 |    0.0579 |         0.5 |
+| eval/max_drawdown          |  -0.2551 |         -0.2436 |      0.0116 |  -0.0321 |    0.0535 |         0.5 |
+
+Phase 2 rule (net excess CI above 0): FAIL; gross excess CI [-0.0531, -0.0029]
+
+#### Mean excess return per epoch over seeds
+
+|   epoch |       a |   window63 |
+|--------:|--------:|-----------:|
+|       0 | -0.0276 |    -0.0379 |
+|       1 | -0.0043 |    -0.0216 |
+|       2 |  0.001  |    -0.058  |
+|       3 |  0.0042 |    -0.0473 |
+|       4 | -0.0068 |    -0.0219 |
+|       5 |  0.0108 |    -0.0083 |
+|       6 |  0.0054 |    -0.0139 |
+|       7 |  0.0116 |    -0.0045 |
+|       8 |  0.0227 |    -0.0115 |
+|       9 |  0.0135 |    -0.007  |
+|      10 |  0.013  |    -0.0057 |
+|      11 |  0.0104 |    -0.0009 |
+|      12 |  0.0154 |    -0.0043 |
+|      13 |  0.008  |    -0.023  |
+|      14 |  0.0083 |    -0.0209 |
+|      15 |  0.0073 |    -0.0225 |
+|      16 |  0.0144 |    -0.0126 |
+|      17 |  0.0104 |    -0.0201 |
+|      18 |  0.0115 |    -0.0137 |
+|      19 |  0.0074 |    -0.0128 |
+|      20 |  0.0101 |    -0.0089 |
+|      21 |  0.0049 |    -0.005  |
+|      22 |  0.0086 |    -0.0116 |
+|      23 |  0.0043 |    -0.0128 |
+|      24 |  0.0078 |    -0.021  |
+
+## Step 5: supervised forecasts (#71), go/no-go
+
+#71 asks for an out-of-sample IC check on validation before any RL run. `docs/research/phase3/forecast_ic.py` fits the screen's ridge (cross-sectional z-scores, penalty 0.1 per row) on the train pool over the train split, then scores its forecasts on the validation pool over the validation split. Targets whose horizon crosses the end of a split are dropped. The t-stat uses one date in h.
+
+| features | target | rank IC | t | dates |
+|---|---|---|---|---|
+| RL base features | 5-day vol-scaled excess return | −0.029 | −1.36 | 816 |
+| RL base features | 21-day vol-scaled excess return | −0.016 | −0.53 | 800 |
+| RL base features | 21-day realised volatility | 0.154 | 2.15 | 800 |
+| all screen candidates | 5-day vol-scaled excess return | −0.005 | −0.50 | 703 |
+| all screen candidates | 21-day vol-scaled excess return | 0.059 | 0.26 | 703 |
+| all screen candidates | 21-day realised volatility | 0.845 | 55.4 | 703 |
+
+- **No-go for return forecasts.** On validation their IC is negative or insignificant. The ridge's walk-forward IC inside the train split (0.052 at h=21, `docs/research/feature_screen.md`) does not carry over.
+- **Volatility is predictable,** as expected from its persistence. The high IC comes from the volatility features among the candidates, which the RL agent does not see. That is what #62 (volatility level and term structure) would add, and it remains untested.
+
+## Steps 6 and 7: CNN and sequence encoders (#72, #73)
+
+**Not run.** #43 runs them only if step 4 or 5 shows information in the raw window. Neither does: the window hurts and return forecasts have no out-of-sample IC.
+
+## Phase 3 result
+
+Nothing is adopted. The best configuration stays the Phase 2 base: `log_return_1..9` plus cross-sectional momentum z-scores, a mean-pool mixer, 2 critics, no LayerNorm. On validation it averages +0.008 gross excess over equal weight, with a seed std of 0.040. It trades 47× a year, so net of 10 bps it is −0.039.
